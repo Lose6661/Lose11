@@ -3,420 +3,215 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>VeSkin 独立发卡系统</title>
+<title>VeSkin 后台系统</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   
-  /* 🔥 纯代码绘制的极客科技光晕背景 */
+  /* 🔥 纯代码绘制的金属质感暗黑背景，秒开不卡 */
   body { 
     font-family: -apple-system, sans-serif; 
     margin: 0; 
     padding: 15px; 
     color: #fff; 
     padding-bottom: 80px; 
-    background-color: #050508;
+    background-color: #050505;
     background-image: 
-      radial-gradient(circle at 15% 50%, rgba(0, 122, 255, 0.15), transparent 50%),
-      radial-gradient(circle at 85% 30%, rgba(52, 199, 89, 0.1), transparent 50%);
+      radial-gradient(circle at 50% 0%, rgba(80, 80, 80, 0.4) 0%, transparent 70%),
+      linear-gradient(135deg, #1a1a1a 0%, #000 100%);
     background-attachment: fixed;
   }
 
   /* 高级毛玻璃卡片 */
   .card { 
-    background: rgba(20, 20, 25, 0.7); 
+    background: rgba(25, 25, 30, 0.7); 
     backdrop-filter: blur(20px); 
     -webkit-backdrop-filter: blur(20px); 
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 16px; 
     padding: 20px; 
     margin-bottom: 15px; 
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6); 
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); 
   }
 
-  h2 { font-size: 16px; margin: 0 0 15px 0; color: #fff; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-  textarea, input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; font-size: 14px; margin-bottom: 12px; resize: none; background: rgba(0,0,0,0.5); color: #fff; outline: none; transition: 0.3s; }
-  textarea:focus, input:focus { border-color: #007aff; box-shadow: 0 0 10px rgba(0, 122, 255, 0.3); }
-  input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.3); }
+  h2 { font-size: 16px; margin: 0 0 15px 0; display: flex; justify-content: space-between; align-items: center; }
+  textarea, input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; font-size: 14px; margin-bottom: 12px; background: rgba(0,0,0,0.5); color: #fff; outline: none; }
   textarea { height: 80px; }
-  
-  button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
-  button:active { transform: scale(0.97); }
-  button.green { background: #34c759; font-size: 18px; padding: 20px; box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3); }
-  button.red { background: #ff3b30; box-shadow: 0 4px 15px rgba(255, 59, 48, 0.3); }
+  button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
+  button.green { background: #34c759; font-size: 18px; padding: 20px; }
+  button.red { background: #ff3b30; }
   .hide { display: none !important; }
   
-  #loginView { padding-top: 50px; text-align: center; }
-  #loginView h1 { color: #fff; text-shadow: 0 0 20px rgba(0, 122, 255, 0.5); margin-bottom: 30px; font-size: 28px;}
-  #loginView input { max-width: 300px; text-align: center; font-size: 16px; margin: 0 auto 15px auto; }
+  /* 登录和客户界面 */
+  #loginView { padding-top: 60px; text-align: center; }
+  #loginView h1 { font-size: 28px; text-shadow: 0 0 20px rgba(255,255,255,0.3); margin-bottom: 30px;}
+  #loginView input { max-width: 300px; margin: 0 auto 15px auto; text-align: center; font-size: 16px; }
   
   #customerView { padding-top: 30px; text-align: center; }
-  #customerView h1, #customerView p { color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,0.8); }
-  #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 12px; font-weight: bold; background: rgba(255,255,255,0.9); color: #000; box-shadow: 0 0 20px rgba(0, 122, 255, 0.4);}
-  #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: rgba(232, 249, 237, 0.9); border-radius: 12px; display: none; word-break: break-all; color: #000;}
+  #customerView input { width: 220px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; font-weight: bold; background: #fff; color: #000; }
+  #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: rgba(232, 249, 237, 0.9); border-radius: 10px; display: none; color: #000; }
   
-  .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 15px rgba(255, 149, 0, 0.4); transition: 0.2s;}
-  .download-btn:active { transform: scale(0.98); }
+  /* 底部悬浮和列表 */
+  .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 16px; text-align: center; }
+  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(10,10,12,0.9); border-top: 1px solid rgba(255,255,255,0.1); padding: 12px; text-align: center; font-size: 14px; color: #aaa; z-index: 99; }
   
-  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(10, 10, 12, 0.9); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.05); padding: 12px 15px; text-align: center; font-size: 14px; color: #aaa; z-index: 999; }
-  .contact-bar b { color: #34c759; font-size: 16px; margin-left: 5px;}
-
   .stats { display: flex; gap: 10px; margin-bottom: 10px; }
-  .stat-box { flex: 1; background: rgba(0,0,0,0.5); border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; color: #aaa; border: 1px solid rgba(255,255,255,0.05); }
+  .stat-box { flex: 1; background: rgba(0,0,0,0.5); border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; color: #aaa; }
   .stat-box span { display: block; font-size: 20px; font-weight: bold; color: #fff; margin-top: 5px; }
-  .list-box { max-height: 250px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.4); border-radius: 10px; padding: 5px 10px; }
-  .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; font-family: monospace; color: #ddd; }
-  .list-item:last-child { border-bottom: none; }
-  .status-tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; font-family: sans-serif; }
-  .status-unsold { background: #34c759; color: #fff; }
-  .status-sold { background: #555; color: #fff; }
-  .loading { text-align: center; padding: 20px; color: #aaa; font-size: 14px; }
+  .list-box { max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.4); border-radius: 10px; padding: 5px 10px; border: 1px solid rgba(255,255,255,0.05); }
+  .list-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; font-family: monospace; }
 </style>
 </head>
 <body>
 
-<div id="loadingView" style="text-align: center; padding: 50px; font-size: 18px; color: #fff;">正在连接云端...</div>
-
+<!-- 卖家登录 -->
 <div id="loginView" class="card hide">
   <h1>VeSkin 后台</h1>
-  <input type="text" id="agentName" placeholder="账号（代理名）">
+  <input type="text" id="agentName" placeholder="账号">
   <input type="password" id="agentPwd" placeholder="密码">
-  <button onclick="doLogin()" style="background:#007aff;">登 录</button>
+  <button onclick="doLogin()">登 录</button>
   <button onclick="doRegister()" style="background:#34c759;">注册新账号</button>
 </div>
 
+<!-- 卖家控制台 -->
 <div id="sellerView" class="hide">
   <div class="card">
-    <h2>
-      <span>代理：<span id="displayAgent" style="color:#34c759;"></span></span>
-      <button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:rgba(255,255,255,0.1); color:#fff;">退出</button>
-    </h2>
-    <textarea id="inputBox" placeholder="每行贴一个卡密，导入后只属于你"></textarea>
-    <button onclick="doImport()">导入到我的云端</button>
+    <h2><span>代理：<span id="displayAgent" style="color:#34c759;"></span></span><button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; background:rgba(255,255,255,0.2);">退出</button></h2>
+    <textarea id="inputBox" placeholder="每行贴一个卡密"></textarea>
+    <button onclick="doImport()">导入到云端</button>
   </div>
-
   <div class="card">
-    <h2>生成发货链接</h2>
+    <h2>发货链接</h2>
     <button class="green" onclick="generateLink()">生成提取码并复制</button>
-    <div id="resultBox" style="margin-top:15px; padding: 10px; background:rgba(0,0,0,0.5); border-radius:10px; display:none; word-break: break-all; font-size:14px; line-height:1.6;"></div>
+    <div id="resultBox" style="margin-top:15px; padding: 10px; background:rgba(0,0,0,0.4); border-radius:10px; display:none; font-size:14px;"></div>
   </div>
-
   <div class="card">
-    <h2>我的库存清单 <button onclick="fetchData()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:rgba(255,255,255,0.1); color:#fff;">刷新</button></h2>
+    <h2>库存清单 <button onclick="fetchData()" style="width:auto; padding:5px 10px; font-size:12px; background:rgba(255,255,255,0.2);">刷新</button></h2>
     <div class="stats">
-      <div class="stat-box">剩余未发 <span id="countUnsold">-</span></div>
-      <div class="stat-box">已发数量 <span id="countSold">-</span></div>
+      <div class="stat-box">剩余 <span id="countUnsold">-</span></div>
+      <div class="stat-box">已发 <span id="countSold">-</span></div>
     </div>
     <div class="list-box" id="cardList"></div>
-    
-    <div style="margin-top: 20px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 15px;">
-      <button class="red" onclick="resetInventory()">清空我的所有库存</button>
-    </div>
+    <button class="red" onclick="resetInventory()" style="margin-top:15px;">清空我的所有库存</button>
   </div>
 </div>
 
+<!-- 客户提取界面 -->
 <div id="customerView" class="card hide">
   <h1 style="font-size:22px;">您的专属卡密</h1>
-  <p style="font-size:14px; color:#aaa;">请输入卖家发给您的 4 位提取码</p>
-  <input type="text" id="extractCode" maxlength="4" placeholder="输入提取码" inputmode="numeric">
-  <button onclick="doExtract()" style="width:220px;margin:0 auto;">立即提取</button>
+  <p style="color:#aaa;">请输入卖家发给您的 4 位提取码</p>
+  <input type="text" id="extractCode" maxlength="4" placeholder="提取码">
+  <button onclick="doExtract()" style="width:220px; margin:0 auto;">立即提取</button>
   <div id="customerResult"></div>
   <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">⬇️ 点击下载 VeSkin 启动器</a>
-  <p id="customerMsg" style="color:#ff3b30;font-size:14px;margin-top:20px;"></p>
+  <p id="customerMsg" style="color:#ff3b30; font-size:14px; margin-top:20px;"></p>
 </div>
 
-<div class="contact-bar">
-  遇到问题请及时联系卖家：<b>微信/QQ: 12345678</b>
-</div>
+<div class="contact-bar">遇到问题请及时联系卖家：<b style="color:#34c759;">微信/QQ: 12345678</b></div>
 
 <script>
   const SUPABASE_URL = 'https://uzdsanntkixqmaklglzx.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_pbU8hdJCVw9EschcF1grPQ_IzuSI-Di';
-  
-  let supabaseClient;
-  let cloudCards = [];
-  let currentAgent = '';
-
-  window.onload = function() {
-    try {
-      if (!window.supabase) throw new Error("加载数据库组件失败");
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      init();
-    } catch (e) {
-      document.getElementById('loadingView').innerHTML = '<span style="color:red;">初始化失败: ' + e.message + '</span>';
-    }
-  };
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let currentAgent = ''; let cloudCards = [];
 
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
-    document.getElementById('loadingView').style.display = 'none';
-
     if (urlParams.has('c')) {
       document.getElementById('loginView').classList.add('hide');
       document.getElementById('sellerView').classList.add('hide');
       document.getElementById('customerView').classList.remove('hide');
       return;
     }
-
     currentAgent = localStorage.getItem('my_agent_name') || '';
-    if (!currentAgent) {
-      document.getElementById('loginView').classList.remove('hide');
-    } else {
-      showSellerView();
-    }
+    if (!currentAgent) document.getElementById('loginView').classList.remove('hide');
+    else showSellerView();
   }
 
   async function doRegister() {
     const name = document.getElementById('agentName').value.trim();
     const pwd = document.getElementById('agentPwd').value.trim();
-    if (!name || !pwd) return alert('账号和密码不能为空');
-
-    document.getElementById('loginView').style.display = 'none';
-    document.getElementById('loadingView').style.display = 'block';
-    document.getElementById('loadingView').innerText = '正在注册...';
-
-    try {
-      const { data, error } = await supabaseClient.from('agents').select('*').eq('username', name);
-      if (error) throw error;
-      
-      if (data && data.length > 0) {
-        alert('该账号已被注册，请换一个！');
-        document.getElementById('loadingView').style.display = 'none';
-        document.getElementById('loginView').style.display = 'block';
-        return;
-      }
-
-      const { error: insError } = await supabaseClient.from('agents').insert([{ username: name, password: pwd }]);
-      if (insError) throw insError;
-
-      alert('注册成功，已自动登录！');
-      localStorage.setItem('my_agent_name', name);
-      currentAgent = name;
-      showSellerView();
-
-    } catch (err) {
-      alert('注册失败: ' + err.message);
-      document.getElementById('loadingView').style.display = 'none';
-      document.getElementById('loginView').style.display = 'block';
-    }
+    if (!name || !pwd) return alert('不能为空');
+    const { data } = await supabaseClient.from('agents').select('*').eq('username', name);
+    if (data && data.length > 0) return alert('账号已存在');
+    await supabaseClient.from('agents').insert([{ username: name, password: pwd }]);
+    alert('注册成功！'); localStorage.setItem('my_agent_name', name); currentAgent = name; showSellerView();
   }
 
   async function doLogin() {
     const name = document.getElementById('agentName').value.trim();
     const pwd = document.getElementById('agentPwd').value.trim();
-    if (!name || !pwd) return alert('账号和密码不能为空');
-
-    document.getElementById('loginView').style.display = 'none';
-    document.getElementById('loadingView').style.display = 'block';
-    document.getElementById('loadingView').innerText = '正在验证身份...';
-
-    try {
-      const { data, error } = await supabaseClient.from('agents').select('*').eq('username', name);
-      if (error) throw error;
-
-      if (!data || data.length === 0) {
-        alert('账号不存在，请先点击“注册新账号”');
-        document.getElementById('loadingView').style.display = 'none';
-        document.getElementById('loginView').style.display = 'block';
-        return;
-      }
-
-      if (data[0].password !== pwd) {
-        alert('密码错误！');
-        document.getElementById('loadingView').style.display = 'none';
-        document.getElementById('loginView').style.display = 'block';
-        return;
-      }
-
-      localStorage.setItem('my_agent_name', name);
-      currentAgent = name;
-      showSellerView();
-
-    } catch (err) {
-      alert('登录失败: ' + err.message);
-      document.getElementById('loadingView').style.display = 'none';
-      document.getElementById('loginView').style.display = 'block';
-    }
+    const { data } = await supabaseClient.from('agents').select('*').eq('username', name);
+    if (!data || data.length === 0) return alert('账号不存在');
+    if (data[0].password !== pwd) return alert('密码错误');
+    localStorage.setItem('my_agent_name', name); currentAgent = name; showSellerView();
   }
 
-  function logout() {
-    localStorage.removeItem('my_agent_name');
-    location.reload();
-  }
-
+  function logout() { localStorage.removeItem('my_agent_name'); location.reload(); }
   function showSellerView() {
-    document.getElementById('loadingView').style.display = 'none';
     document.getElementById('loginView').classList.add('hide');
-    document.getElementById('customerView').classList.add('hide');
     document.getElementById('sellerView').classList.remove('hide');
     document.getElementById('displayAgent').innerText = currentAgent;
     fetchData();
   }
 
   async function fetchData() {
-    const listBox = document.getElementById('cardList');
-    listBox.innerHTML = '<div class="loading">正在拉取云端库存...</div>';
-
-    try {
-      const { data, error } = await supabaseClient
-        .from('cards')
-        .select('*')
-        .eq('creator', currentAgent) 
-        .order('id', { ascending: false });
-      
-      if (error) throw error;
-      cloudCards = data || [];
-      updateUI();
-    } catch (err) {
-      listBox.innerHTML = '<div style="color:red; text-align:center; font-size:13px;">拉取失败: ' + err.message + '</div>';
-    }
-  }
-
-  function updateUI() {
-    const unsold = cloudCards.filter(c => c.status === 'unsold');
-    const sold = cloudCards.filter(c => c.status === 'sold');
-    document.getElementById('countUnsold').innerText = unsold.length;
-    document.getElementById('countSold').innerText = sold.length;
-
-    const listBox = document.getElementById('cardList');
-    if (cloudCards.length === 0) {
-      listBox.innerHTML = '<div style="text-align:center; color:#aaa; padding:10px; font-size:13px;">你还没有导入卡密</div>';
-      return;
-    }
-
-    listBox.innerHTML = cloudCards.map(c => {
-      const isSold = c.status === 'sold';
-      return `
-        <div class="list-item">
-          <span>${c.code}</span>
-          <span class="status-tag ${isSold ? 'status-sold' : 'status-unsold'}">${isSold ? '已提取' : '未提取'}</span>
-        </div>
-      `;
-    }).join('');
+    const { data } = await supabaseClient.from('cards').select('*').eq('creator', currentAgent).order('id', { ascending: false });
+    cloudCards = data || [];
+    document.getElementById('countUnsold').innerText = cloudCards.filter(c => c.status === 'unsold').length;
+    document.getElementById('countSold').innerText = cloudCards.filter(c => c.status === 'sold').length;
+    document.getElementById('cardList').innerHTML = cloudCards.length === 0 ? '<div style="text-align:center; color:#999; font-size:13px;">暂无卡密</div>' :
+      cloudCards.map(c => `<div class="list-item"><span>${c.code}</span><span style="color:${c.status === 'sold' ? '#999' : '#34c759'}">${c.status === 'sold' ? '已提取' : '未提取'}</span></div>`).join('');
   }
 
   async function doImport() {
-    const text = document.getElementById('inputBox').value;
-    const lines = text.split('\n').map(s => s.trim()).filter(s => s);
-    if (lines.length === 0) return alert('请先粘贴卡密');
-    
-    const listBox = document.getElementById('cardList');
-    listBox.innerHTML = '<div class="loading">正在上传到云端...</div>';
-    
-    const inserts = lines.map(code => ({ 
-      code: code, 
-      status: 'unsold', 
-      creator: currentAgent
-    }));
-    
-    try {
-      const { error } = await supabaseClient.from('cards').upsert(inserts, { onConflict: 'code', ignoreDuplicates: true });
-      if (error) throw error;
-      
-      document.getElementById('inputBox').value = '';
-      alert('成功导入到你的云端库存！');
-      fetchData();
-    } catch (err) {
-      alert('导入失败：' + err.message);
-      fetchData();
-    }
-  }
-
-  async function resetInventory() {
-    if (!confirm('⚠️ 警告：确定要清空你名下的所有卡密吗？\n（这不会影响其他代理的库存，且不可恢复！）')) return;
-    
-    const listBox = document.getElementById('cardList');
-    listBox.innerHTML = '<div class="loading">正在清空库存...</div>';
-
-    try {
-      const { error } = await supabaseClient
-        .from('cards')
-        .delete()
-        .eq('creator', currentAgent); 
-
-      if (error) throw error;
-      
-      alert('库存已恢复默认（清空完毕）！');
-      fetchData();
-    } catch (err) {
-      alert('清空失败：' + err.message);
-      fetchData();
-    }
+    const lines = document.getElementById('inputBox').value.split('\n').map(s => s.trim()).filter(s => s);
+    if (!lines.length) return alert('请粘贴卡密');
+    await supabaseClient.from('cards').upsert(lines.map(code => ({ code, status: 'unsold', creator: currentAgent })), { onConflict: 'code', ignoreDuplicates: true });
+    document.getElementById('inputBox').value = ''; alert('导入成功！'); fetchData();
   }
 
   async function generateLink() {
-    const resultBox = document.getElementById('resultBox');
-    resultBox.style.display = 'none';
+    const { data } = await supabaseClient.from('cards').select('*').eq('creator', currentAgent).eq('status', 'unsold').limit(1);
+    if (!data || data.length === 0) return alert('没有未发卡密了！');
+    const target = data[0];
+    let pin = Math.floor(1000 + Math.random() * 9000).toString();
+    const finalUrl = `${window.location.href.split('?')[0]}?c=1&data=${btoa(encodeURIComponent(pin + '_' + target.code))}`;
+    await supabaseClient.from('cards').update({ status: 'sold' }).eq('id', target.id);
+    fetchData();
+    document.getElementById('resultBox').style.display = 'block';
+    document.getElementById('resultBox').innerHTML = `
+      <p><strong>提取码：</strong><span style="color:#34c759;font-size:20px;">${pin}</span></p>
+      <p><strong>链接：</strong><a href="${finalUrl}" target="_blank" style="color:#007aff;">点击打开</a></p>
+      <button style="margin-top:10px;background:#34c759;" onclick="navigator.clipboard.writeText('【卡密提取】\\n提取码：${pin}\\n链接：${finalUrl}'); alert('已复制')">一键复制</button>
+    `;
+  }
 
-    try {
-      const { data: targetData, error: findError } = await supabaseClient
-        .from('cards')
-        .select('*')
-        .eq('creator', currentAgent)
-        .eq('status', 'unsold')
-        .limit(1);
-
-      if (findError) throw findError;
-      if (!targetData || targetData.length === 0) return alert('你的库存没有未发出的卡密了！');
-
-      const target = targetData[0];
-      let pin = Math.floor(1000 + Math.random() * 9000).toString();
-      const payload = btoa(encodeURIComponent(pin + '_' + target.code));
-      const currentUrl = window.location.href.split('?')[0];
-      const finalUrl = `${currentUrl}?c=1&data=${payload}`;
-
-      const { error: updateError } = await supabaseClient
-        .from('cards')
-        .update({ status: 'sold' })
-        .eq('id', target.id)
-        .eq('status', 'unsold');
-
-      if (updateError) throw updateError;
-
-      fetchData();
-      resultBox.style.display = 'block';
-      resultBox.innerHTML = `
-        <p><strong>提取码：</strong><span style="color:#34c759;font-size:20px;">${pin}</span></p>
-        <p><strong>提取链接：</strong><a href="${finalUrl}" target="_blank" style="color:#007aff;">点击打开提取页面</a></p>
-        <button style="margin-top:10px;background:#34c759;" onclick="copyText('【专属卡密提取】\\n提取码：${pin}\\n领取链接：${finalUrl}\\n\\n请点击链接输入提取码，提取后记得下载启动器哦。')">一键复制发给客户</button>
-      `;
-    } catch (err) {
-      alert('生成失败：' + err.message);
-    }
+  async function resetInventory() {
+    if (!confirm('确定清空所有库存？')) return;
+    await supabaseClient.from('cards').delete().eq('creator', currentAgent);
+    fetchData(); alert('已清空');
   }
 
   function doExtract() {
-    const inputPin = document.getElementById('extractCode').value;
-    if (!inputPin || inputPin.length !== 4) return alert('请输入正确的 4 位提取码');
-    const urlParams = new URLSearchParams(window.location.search);
-    const payload = urlParams.get('data');
-    if (!payload) { document.getElementById('customerMsg').innerText = '无效的提取链接。'; return; }
+    const pin = document.getElementById('extractCode').value;
+    if (pin.length !== 4) return alert('请输入4位提取码');
+    const payload = new URLSearchParams(window.location.search).get('data');
+    if (!payload) return document.getElementById('customerMsg').innerText = '链接无效';
     try {
       const decoded = decodeURIComponent(atob(payload));
-      const parts = decoded.split('_');
-      if (inputPin === parts[0]) {
-         let used = JSON.parse(localStorage.getItem('customer_used') || '[]');
-         if (used.includes(inputPin)) { document.getElementById('customerMsg').innerText = '该提取码已被使用！'; return; }
-         
-         document.getElementById('customerResult').innerText = parts[1];
-         document.getElementById('customerResult').style.display = 'block';
-         document.getElementById('customerMsg').innerText = '提取成功！请截图保存。';
-         document.getElementById('downloadLink').style.display = 'block';
-         document.getElementById('extractCode').style.display = 'none';
-         document.querySelector('#customerView button').style.display = 'none';
-         
-         used.push(inputPin);
-         localStorage.setItem('customer_used', JSON.stringify(used));
-      } else { document.getElementById('customerMsg').innerText = '提取码错误！'; }
-    } catch (e) { document.getElementById('customerMsg').innerText = '链接无效。'; }
+      if (pin === decoded.split('_')[0]) {
+        document.getElementById('customerResult').innerText = decoded.split('_')[1];
+        document.getElementById('customerResult').style.display = 'block';
+        document.getElementById('downloadLink').style.display = 'block';
+        document.getElementById('extractCode').style.display = 'none';
+        document.querySelector('#customerView button').style.display = 'none';
+        document.getElementById('customerMsg').innerText = '';
+      } else { document.getElementById('customerMsg').innerText = '提取码错误'; }
+    } catch (e) { document.getElementById('customerMsg').innerText = '链接失效'; }
   }
 
-  function copyText(text) {
-    navigator.clipboard.writeText(text).then(() => alert('已复制，快去发给客户吧！')).catch(() => {
-      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-      document.execCommand('copy'); alert('已复制，快去发给客户吧！'); document.body.removeChild(ta);
-    });
-  }
+  init();
 </script>
 </body>
 </html>
