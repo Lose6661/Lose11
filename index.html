@@ -15,11 +15,16 @@
   button.green { background: #34c759; font-size: 18px; padding: 20px;}
   .hide { display: none !important; }
   
+  /* 客户提取界面 */
   #customerView { padding-top: 30px; text-align: center; }
   #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 10px; font-weight: bold; }
   #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: #e8f9ed; border-radius: 10px; display: none; word-break: break-all; }
   
-  /* 悬浮的联系方式样式 */
+  /* 下载启动器按钮 */
+  .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 10px rgba(255, 149, 0, 0.3); animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+  /* 悬浮的联系方式 */
   .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.95); backdrop-filter: blur(5px); border-top: 1px solid #e0e0e0; padding: 12px 15px; text-align: center; font-size: 14px; color: #666; z-index: 999; }
   .contact-bar b { color: #007aff; font-size: 16px; margin-left: 5px;}
 </style>
@@ -45,17 +50,25 @@
   <p style="color:#666;font-size:14px;">请输入卖家发给您的 4 位提取码</p>
   <input type="text" id="extractCode" maxlength="4" placeholder="输入提取码" inputmode="numeric">
   <button onclick="doExtract()" style="width:220px;margin:0 auto;">立即提取</button>
+  
   <div id="customerResult"></div>
+  
+  <!-- 🔥 客户提取成功后才会显示的下载按钮 -->
+  <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">
+    ⬇️ 点击下载 VeSkin 启动器
+  </a>
+
   <p id="customerMsg" style="color:#ff3b30;font-size:14px;margin-top:20px;"></p>
 </div>
 
-<!-- 🔥 这里是新增的联系方式区域，你可以把微信号或者QQ换成你自己的 -->
+<!-- 悬浮的联系方式区域 -->
 <div class="contact-bar">
-  遇到问题请及时联系卖家：<b>微信/QQ: 12345678</b>
+  遇到问题请及时联系卖家：<b>QQ: 3640360142</b>
 </div>
 
 <script>
   let cards = JSON.parse(localStorage.getItem('local_cards') || '[]');
+  
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.has('c')) {
@@ -66,6 +79,7 @@
       document.getElementById('sellerView').classList.remove('hide');
     }
   }
+
   function doImport() {
     const text = document.getElementById('inputBox').value;
     const lines = text.split('\n').map(s => s.trim()).filter(s => s);
@@ -78,6 +92,7 @@
     document.getElementById('inputBox').value = '';
     alert(`成功导入 ${added} 条卡密到本地！`);
   }
+
   function generateLink() {
     if (cards.length === 0) return alert('请先导入卡密！');
     const targetIndex = cards.findIndex(c => c.status === 'unsold');
@@ -94,9 +109,10 @@
     resultBox.innerHTML = `
       <p><strong>提取码：</strong><span style="color:#d4380d;font-size:20px;">${pin}</span></p>
       <p><strong>提取链接：</strong><a href="${finalUrl}" target="_blank">点击打开提取页面</a></p>
-      <button style="margin-top:10px;background:#34c759;" onclick="copyText('【专属卡密提取】\\n提取码：${pin}\\n领取链接：${finalUrl}\\n\\n请点击链接输入提取码。')">一键复制发给客户</button>
+      <button style="margin-top:10px;background:#34c759;" onclick="copyText('【专属卡密提取】\\n提取码：${pin}\\n领取链接：${finalUrl}\\n\\n请点击链接输入提取码，提取后记得下载启动器哦。')">一键复制发给客户</button>
     `;
   }
+
   function doExtract() {
     const inputPin = document.getElementById('extractCode').value;
     if (!inputPin || inputPin.length !== 4) return alert('请输入正确的 4 位提取码');
@@ -109,23 +125,33 @@
       if (inputPin === parts[0]) {
          let used = JSON.parse(localStorage.getItem('customer_used') || '[]');
          if (used.includes(inputPin)) { document.getElementById('customerMsg').innerText = '该提取码已被使用！'; return; }
+         
+         // 显示卡密
          document.getElementById('customerResult').innerText = parts[1];
          document.getElementById('customerResult').style.display = 'block';
          document.getElementById('customerMsg').innerText = '提取成功！请截图保存。';
+         
+         // 🔥 让下载按钮显示出来
+         document.getElementById('downloadLink').style.display = 'block';
+
          document.getElementById('extractCode').style.display = 'none';
          document.querySelector('#customerView button').style.display = 'none';
+         
          used.push(inputPin);
          localStorage.setItem('customer_used', JSON.stringify(used));
       } else { document.getElementById('customerMsg').innerText = '提取码错误！'; }
     } catch (e) { document.getElementById('customerMsg').innerText = '链接无效。'; }
   }
+
   function copyText(text) {
     navigator.clipboard.writeText(text).then(() => alert('已复制，快去发给客户吧！')).catch(() => fallbackCopy(text));
   }
+
   function fallbackCopy(text) {
     const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
     document.execCommand('copy'); alert('已复制，快去发给客户吧！'); document.body.removeChild(ta);
   }
+
   init();
 </script>
 </body>
