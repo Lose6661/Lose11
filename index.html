@@ -14,8 +14,6 @@
     padding: 15px; 
     color: #fff; 
     padding-bottom: 80px; 
-    
-    /* 🔥 终极背景设置：带有深色遮罩，保证文字清晰 */
     background-color: #111;
     background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('bg.jpg');
     background-size: cover;
@@ -24,7 +22,6 @@
     background-repeat: no-repeat;
   }
 
-  /* 🔥 超帅的毛玻璃卡片 */
   .card { 
     background: rgba(30, 30, 30, 0.6); 
     backdrop-filter: blur(15px); 
@@ -77,7 +74,6 @@
 
 <div id="loadingView" style="text-align: center; padding: 50px; font-size: 18px; color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.8);">正在连接云端，请稍候...</div>
 
-<!-- 登录界面 -->
 <div id="loginView" class="card hide">
   <h1>VeSkin 后台</h1>
   <input type="text" id="agentName" placeholder="账号（代理名）">
@@ -86,7 +82,6 @@
   <button onclick="doRegister()" style="background:#34c759;">注册新账号</button>
 </div>
 
-<!-- 卖家后台 -->
 <div id="sellerView" class="hide">
   <div class="card">
     <h2>
@@ -117,7 +112,6 @@
   </div>
 </div>
 
-<!-- 客户提取界面 -->
 <div id="customerView" class="card hide">
   <h1 style="font-size:22px;">您的专属卡密</h1>
   <p style="font-size:14px;">请输入卖家发给您的 4 位提取码</p>
