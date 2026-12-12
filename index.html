@@ -3,107 +3,253 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>安全自动发卡系统</title>
+<title>多人独立发卡系统</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, sans-serif; background: #f2f2f7; margin: 0; padding: 15px; color: #1c1c1e; padding-bottom: 80px; }
   .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-  h2 { font-size: 16px; margin: 0 0 10px 0; color: #333; }
-  textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; margin-bottom: 10px; resize: none; }
+  h2 { font-size: 16px; margin: 0 0 10px 0; color: #333; display: flex; justify-content: space-between; align-items: center; }
+  textarea, input[type="text"] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; margin-bottom: 10px; resize: none; }
+  textarea { height: 80px; }
   button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
-  button.gray { background: #e5e5ea; color: #333; }
   button.green { background: #34c759; font-size: 18px; padding: 20px;}
   .hide { display: none !important; }
   
-  /* 客户提取界面 */
   #customerView { padding-top: 30px; text-align: center; }
   #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 10px; font-weight: bold; }
   #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: #e8f9ed; border-radius: 10px; display: none; word-break: break-all; }
   
-  /* 下载启动器按钮 */
-  .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 10px rgba(255, 149, 0, 0.3); animation: pulse 2s infinite; }
-  @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+  .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 10px rgba(255, 149, 0, 0.3); }
+  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.95); border-top: 1px solid #e0e0e0; padding: 12px 15px; text-align: center; font-size: 14px; color: #666; z-index: 999; }
 
-  /* 悬浮的联系方式 */
-  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(255,255,255,0.95); backdrop-filter: blur(5px); border-top: 1px solid #e0e0e0; padding: 12px 15px; text-align: center; font-size: 14px; color: #666; z-index: 999; }
-  .contact-bar b { color: #007aff; font-size: 16px; margin-left: 5px;}
+  .stats { display: flex; gap: 10px; margin-bottom: 10px; }
+  .stat-box { flex: 1; background: #f0f4ff; border-radius: 8px; padding: 10px; text-align: center; font-size: 13px; color: #666; }
+  .stat-box span { display: block; font-size: 20px; font-weight: bold; color: #007aff; margin-top: 5px; }
+  .list-box { max-height: 250px; overflow-y: auto; border: 1px solid #eee; border-radius: 8px; padding: 5px 10px; }
+  .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 13px; font-family: monospace; }
+  .list-item:last-child { border-bottom: none; }
+  .status-tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; font-family: sans-serif; }
+  .status-unsold { background: #e8f9ed; color: #34c759; }
+  .status-sold { background: #f2f2f7; color: #999; }
+  .loading { text-align: center; padding: 20px; color: #666; font-size: 14px; display: none; }
+  
+  /* 登录界面 */
+  #loginView { text-align: center; padding-top: 50px; }
+  #loginView input { max-width: 300px; text-align: center; font-size: 18px; }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
+<!-- ================= 代理登录界面 ================= -->
+<div id="loginView" class="card hide">
+  <h1 style="color:#333;">发卡后台登录</h1>
+  <p style="color:#666;font-size:14px;">请输入你的代理名称（请牢记，用于区分你的卡密）</p>
+  <input type="text" id="agentName" placeholder="例如：张三、总代A">
+  <button onclick="doLogin()">进入我的后台</button>
+</div>
+
+<!-- ================= 卖家后台 ================= -->
 <div id="sellerView" class="hide">
   <div class="card">
-    <h2>1. 导入卡密</h2>
-    <textarea id="inputBox" placeholder="每行贴一个卡密"></textarea>
-    <button onclick="doImport()">导入卡密</button>
-    <p style="font-size:12px; color:#999; margin-top:5px;">提示：所有卡密会加密保存在你的浏览器本地，非常安全。</p>
+    <h2>
+      <span>代理：<span id="displayAgent" style="color:#007aff;"></span></span>
+      <button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:#e5e5ea; color:#333;">切换</button>
+    </h2>
+    <textarea id="inputBox" placeholder="每行贴一个卡密，导入后只属于你"></textarea>
+    <button onclick="doImport()">导入到我的云端</button>
   </div>
+
   <div class="card">
-    <h2>2. 生成发货链接</h2>
+    <h2>生成发货链接</h2>
     <button class="green" onclick="generateLink()">生成提取码并复制</button>
     <div id="resultBox" style="margin-top:15px; padding: 10px; background:#f0f8ff; border-radius:8px; display:none; word-break: break-all; font-size:14px; line-height:1.6;"></div>
   </div>
+
+  <div class="card">
+    <h2>我的库存清单 <button onclick="fetchData()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:#e5e5ea; color:#333;">刷新</button></h2>
+    <div class="stats">
+      <div class="stat-box">剩余未发 <span id="countUnsold">-</span></div>
+      <div class="stat-box">已发数量 <span id="countSold">-</span></div>
+    </div>
+    <div class="loading" id="loadingView">正在读取云端数据...</div>
+    <div class="list-box" id="cardList"></div>
+  </div>
 </div>
 
+<!-- ================= 客户提取界面 ================= -->
 <div id="customerView" class="card hide">
   <h1 style="font-size:22px;">您的专属卡密</h1>
   <p style="color:#666;font-size:14px;">请输入卖家发给您的 4 位提取码</p>
   <input type="text" id="extractCode" maxlength="4" placeholder="输入提取码" inputmode="numeric">
   <button onclick="doExtract()" style="width:220px;margin:0 auto;">立即提取</button>
-  
   <div id="customerResult"></div>
-  
-  <!-- 🔥 客户提取成功后才会显示的下载按钮 -->
-  <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">
-    ⬇️ 点击下载 VeSkin 启动器
-  </a>
-
+  <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">⬇️ 点击下载 VeSkin 启动器</a>
   <p id="customerMsg" style="color:#ff3b30;font-size:14px;margin-top:20px;"></p>
 </div>
 
-<!-- 悬浮的联系方式区域 -->
 <div class="contact-bar">
-  遇到问题请及时联系卖家：<b>QQ: 3640360142</b>
+  遇到问题请及时联系卖家：<b>微信/QQ: 12345678</b>
 </div>
 
 <script>
-  let cards = JSON.parse(localStorage.getItem('local_cards') || '[]');
+  // 🔥 填写你的云端密钥 🔥
+  const SUPABASE_URL = 'YOUR_SUPABASE_URL'; // 替换为你的 URL
+  const SUPABASE_KEY = 'YOUR_SUPABASE_KEY'; // 替换为你的 anon public key
   
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let cloudCards = [];
+  let currentAgent = '';
+
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
+    
+    // 客户模式
     if (urlParams.has('c')) {
+      document.getElementById('loginView').classList.add('hide');
       document.getElementById('sellerView').classList.add('hide');
       document.getElementById('customerView').classList.remove('hide');
+      return;
+    }
+
+    // 卖家模式：检查是否已登录代理名
+    currentAgent = localStorage.getItem('my_agent_name') || '';
+    if (!currentAgent) {
+      document.getElementById('loginView').classList.remove('hide');
     } else {
-      document.getElementById('customerView').classList.add('hide');
-      document.getElementById('sellerView').classList.remove('hide');
+      showSellerView();
     }
   }
 
-  function doImport() {
+  function doLogin() {
+    const name = document.getElementById('agentName').value.trim();
+    if (!name) return alert('请输入代理名');
+    if (name.includes(' ') || name.includes('_')) return alert('代理名不能包含空格或下划线');
+    
+    localStorage.setItem('my_agent_name', name);
+    currentAgent = name;
+    showSellerView();
+  }
+
+  function logout() {
+    localStorage.removeItem('my_agent_name');
+    location.reload();
+  }
+
+  function showSellerView() {
+    document.getElementById('loginView').classList.add('hide');
+    document.getElementById('customerView').classList.add('hide');
+    document.getElementById('sellerView').classList.remove('hide');
+    document.getElementById('displayAgent').innerText = currentAgent;
+    fetchData();
+  }
+
+  // 从云端拉取【当前代理】的数据
+  async function fetchData() {
+    document.getElementById('loadingView').style.display = 'block';
+    
+    // 核心：只查询 creator = 当前代理名 的数据
+    const { data, error } = await supabase
+      .from('cards')
+      .select('*')
+      .eq('creator', currentAgent) 
+      .order('id', { ascending: false });
+      
+    document.getElementById('loadingView').style.display = 'none';
+    
+    if (error) return alert('读取云端失败，请检查数据库配置');
+    
+    cloudCards = data || [];
+    updateUI();
+  }
+
+  function updateUI() {
+    const unsold = cloudCards.filter(c => c.status === 'unsold');
+    const sold = cloudCards.filter(c => c.status === 'sold');
+    
+    document.getElementById('countUnsold').innerText = unsold.length;
+    document.getElementById('countSold').innerText = sold.length;
+
+    const listBox = document.getElementById('cardList');
+    if (cloudCards.length === 0) {
+      listBox.innerHTML = '<div style="text-align:center; color:#999; padding:10px; font-size:13px;">你还没有导入卡密</div>';
+      return;
+    }
+
+    listBox.innerHTML = cloudCards.map(c => {
+      const isSold = c.status === 'sold';
+      return `
+        <div class="list-item">
+          <span>${c.code}</span>
+          <span class="status-tag ${isSold ? 'status-sold' : 'status-unsold'}">${isSold ? '已提取' : '未提取'}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 导入卡密时，带上代理名标签
+  async function doImport() {
     const text = document.getElementById('inputBox').value;
     const lines = text.split('\n').map(s => s.trim()).filter(s => s);
     if (lines.length === 0) return alert('请先粘贴卡密');
-    let added = 0;
-    lines.forEach(code => {
-      if (!cards.find(c => c.code === code)) { cards.push({ code: code, status: 'unsold' }); added++; }
-    });
-    localStorage.setItem('local_cards', JSON.stringify(cards));
-    document.getElementById('inputBox').value = '';
-    alert(`成功导入 ${added} 条卡密到本地！`);
+    
+    document.getElementById('loadingView').style.display = 'block';
+    document.getElementById('loadingView').innerText = '正在上传云端...';
+    
+    // 构建数据，加入 creator 字段
+    const inserts = lines.map(code => ({ 
+      code: code, 
+      status: 'unsold',
+      creator: currentAgent // 标记这是谁导入的
+    }));
+    
+    const { error } = await supabase.from('cards').upsert(inserts, { onConflict: 'code', ignoreDuplicates: true });
+    
+    document.getElementById('loadingView').style.display = 'none';
+    document.getElementById('loadingView').innerText = '正在读取云端数据...';
+    
+    if (error) {
+      alert('导入失败：' + error.message);
+    } else {
+      document.getElementById('inputBox').value = '';
+      alert('成功导入到你的云端库存！');
+      fetchData();
+    }
   }
 
-  function generateLink() {
-    if (cards.length === 0) return alert('请先导入卡密！');
-    const targetIndex = cards.findIndex(c => c.status === 'unsold');
-    if (targetIndex === -1) return alert('所有卡密都已经发完了！');
-    const target = cards[targetIndex];
+  // 生成链接时，只抓取【当前代理】的未售卡密
+  async function generateLink() {
+    document.getElementById('loadingView').style.display = 'block';
+    
+    const { data: targetData, error: findError } = await supabase
+      .from('cards')
+      .select('*')
+      .eq('creator', currentAgent) // 核心隔离条件
+      .eq('status', 'unsold')
+      .limit(1);
+
+    if (findError || !targetData || targetData.length === 0) {
+      document.getElementById('loadingView').style.display = 'none';
+      return alert('你的库存没有未发出的卡密了！');
+    }
+
+    const target = targetData[0];
     let pin = Math.floor(1000 + Math.random() * 9000).toString();
     const payload = btoa(encodeURIComponent(pin + '_' + target.code));
     const currentUrl = window.location.href.split('?')[0];
     const finalUrl = `${currentUrl}?c=1&data=${payload}`;
-    cards[targetIndex].status = 'sold';
-    localStorage.setItem('local_cards', JSON.stringify(cards));
+
+    const { error: updateError } = await supabase
+      .from('cards')
+      .update({ status: 'sold' })
+      .eq('id', target.id)
+      .eq('status', 'unsold');
+
+    document.getElementById('loadingView').style.display = 'none';
+    if (updateError) return alert('生成失败，请重试');
+
+    fetchData();
+
     const resultBox = document.getElementById('resultBox');
     resultBox.style.display = 'block';
     resultBox.innerHTML = `
@@ -113,6 +259,7 @@
     `;
   }
 
+  // 客户提取（不需要校验代理，直接解链接里的密文）
   function doExtract() {
     const inputPin = document.getElementById('extractCode').value;
     if (!inputPin || inputPin.length !== 4) return alert('请输入正确的 4 位提取码');
@@ -126,14 +273,10 @@
          let used = JSON.parse(localStorage.getItem('customer_used') || '[]');
          if (used.includes(inputPin)) { document.getElementById('customerMsg').innerText = '该提取码已被使用！'; return; }
          
-         // 显示卡密
          document.getElementById('customerResult').innerText = parts[1];
          document.getElementById('customerResult').style.display = 'block';
          document.getElementById('customerMsg').innerText = '提取成功！请截图保存。';
-         
-         // 🔥 让下载按钮显示出来
          document.getElementById('downloadLink').style.display = 'block';
-
          document.getElementById('extractCode').style.display = 'none';
          document.querySelector('#customerView button').style.display = 'none';
          
