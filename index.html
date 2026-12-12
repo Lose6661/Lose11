@@ -8,28 +8,26 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   
-  /* 动态金属光晕背景，无需加载图片 */
+  /* 完美加载背景，如果图片缺失会自动使用高级黑灰渐变 */
   body { 
     font-family: -apple-system, sans-serif; 
     margin: 0; padding: 15px; color: #fff; padding-bottom: 80px; 
-    background-color: #050505;
-    background-image: 
-      radial-gradient(circle at 50% -20%, rgba(150, 150, 150, 0.4) 0%, transparent 60%),
-      radial-gradient(circle at 50% 120%, rgba(50, 50, 50, 0.5) 0%, transparent 60%);
-    background-attachment: fixed;
+    background-color: #0a0a0c;
+    background-image: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.6)), url('bg.jpg');
+    background-size: cover; background-position: center; background-attachment: fixed;
     min-height: 100vh;
   }
 
-  /* 高级磨砂玻璃卡片 */
+  /* 磨砂玻璃卡片 */
   .card { 
-    background: rgba(25, 25, 28, 0.6); 
+    background: rgba(20, 20, 25, 0.65); 
     backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); 
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 20px; padding: 20px; margin-bottom: 18px; 
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.1); 
   }
 
-  /* VeSkin 专属 Logo 区域 */
+  /* Logo 区域 */
   .logo-container { text-align: center; margin-bottom: 25px; margin-top: 10px; }
   .logo-text {
     font-size: 38px; font-weight: 900; font-style: italic; letter-spacing: 2px;
@@ -37,34 +35,31 @@
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
   }
-  .logo-sub { font-size: 12px; letter-spacing: 6px; color: #888; margin-top: -5px; font-weight: 600; }
+  .logo-sub { font-size: 12px; letter-spacing: 6px; color: #aaa; margin-top: -5px; font-weight: 600; }
 
   h2 { font-size: 15px; margin: 0 0 15px 0; display: flex; justify-content: space-between; align-items: center; color: #ddd; font-weight: 500; letter-spacing: 1px;}
   
   textarea, input { 
     width: 100%; padding: 15px; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; 
-    font-size: 15px; margin-bottom: 15px; background: rgba(0,0,0,0.6); color: #fff; outline: none; transition: 0.3s;
+    font-size: 15px; margin-bottom: 15px; background: rgba(0,0,0,0.5); color: #fff; outline: none; transition: 0.3s;
   }
   textarea:focus, input:focus { border-color: rgba(255,255,255,0.4); background: rgba(0,0,0,0.8); }
   textarea { height: 100px; resize: none; }
   
-  /* 高级质感按钮 */
+  /* 质感按钮 */
   button { 
     width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 16px; 
     font-weight: bold; color: #fff; background: rgba(255,255,255,0.1); margin-bottom: 12px; 
     cursor: pointer; transition: 0.2s; letter-spacing: 1px;
   }
   button:active { transform: scale(0.97); }
-  /* 渐变蓝 */
-  button.blue { background: linear-gradient(135deg, #0055ff, #00aaff); box-shadow: 0 5px 15px rgba(0, 85, 255, 0.4); }
-  /* 渐变绿 */
-  button.green { background: linear-gradient(135deg, #00b03b, #34c759); box-shadow: 0 5px 15px rgba(52, 199, 89, 0.4); font-size: 18px; padding: 20px; }
-  /* 玻璃红 */
+  button.blue { background: linear-gradient(135deg, #0055ff, #00aaff); box-shadow: 0 5px 15px rgba(0, 85, 255, 0.3); }
+  button.green { background: linear-gradient(135deg, #00b03b, #34c759); box-shadow: 0 5px 15px rgba(52, 199, 89, 0.3); font-size: 18px; padding: 20px; }
   button.red { background: rgba(255, 59, 48, 0.2); border: 1px solid rgba(255, 59, 48, 0.5); color: #ff453a; box-shadow: none; }
   
   .hide { display: none !important; }
   
-  /* 界面居中 */
+  /* 居中 */
   #loginView { padding-top: 40px; text-align: center; }
   #loginView input { max-width: 320px; margin: 0 auto 15px auto; text-align: center; font-size: 16px; border-radius: 12px; }
   
@@ -76,7 +71,7 @@
   
   .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: linear-gradient(135deg, #ff9500, #ffcc00); color: #fff; text-decoration: none; padding: 18px; border-radius: 12px; font-weight: bold; font-size: 16px; text-align: center; box-shadow: 0 5px 15px rgba(255, 149, 0, 0.4); }
   
-  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(10,10,12,0.9); backdrop-filter: blur(15px); border-top: 1px solid rgba(255,255,255,0.05); padding: 15px; text-align: center; font-size: 13px; color: #666; z-index: 99; letter-spacing: 1px;}
+  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(5,5,8,0.9); backdrop-filter: blur(15px); border-top: 1px solid rgba(255,255,255,0.05); padding: 15px; text-align: center; font-size: 13px; color: #888; z-index: 99; letter-spacing: 1px;}
 
   /* 统计和列表 */
   .stats { display: flex; gap: 12px; margin-bottom: 12px; }
@@ -109,7 +104,7 @@
 <!-- 代理后台 -->
 <div id="sellerView" class="hide">
   <div class="logo-container">
-    <div class="logo-text" style="font-size: 30px;">VeSkin 代理中心</div>
+    <div class="logo-text" style="font-size: 30px;">VeSkin</div>
   </div>
   
   <div class="card">
