@@ -7,33 +7,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  
-  /* 🔥 纯代码绘制的金属质感暗黑背景，秒开不卡 */
-  body { 
-    font-family: -apple-system, sans-serif; 
-    margin: 0; 
-    padding: 15px; 
-    color: #fff; 
-    padding-bottom: 80px; 
-    background-color: #050505;
-    background-image: 
-      radial-gradient(circle at 50% 0%, rgba(80, 80, 80, 0.4) 0%, transparent 70%),
-      linear-gradient(135deg, #1a1a1a 0%, #000 100%);
-    background-attachment: fixed;
-  }
-
-  /* 高级毛玻璃卡片 */
-  .card { 
-    background: rgba(25, 25, 30, 0.7); 
-    backdrop-filter: blur(20px); 
-    -webkit-backdrop-filter: blur(20px); 
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px; 
-    padding: 20px; 
-    margin-bottom: 15px; 
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); 
-  }
-
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 15px; color: #fff; padding-bottom: 80px; background-color: #050505; background-image: radial-gradient(circle at 50% 0%, rgba(80, 80, 80, 0.4) 0%, transparent 70%), linear-gradient(135deg, #1a1a1a 0%, #000 100%); background-attachment: fixed; }
+  .card { background: rgba(25, 25, 30, 0.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px; margin-bottom: 15px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); }
   h2 { font-size: 16px; margin: 0 0 15px 0; display: flex; justify-content: space-between; align-items: center; }
   textarea, input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; font-size: 14px; margin-bottom: 12px; background: rgba(0,0,0,0.5); color: #fff; outline: none; }
   textarea { height: 80px; }
@@ -41,30 +16,26 @@
   button.green { background: #34c759; font-size: 18px; padding: 20px; }
   button.red { background: #ff3b30; }
   .hide { display: none !important; }
-  
-  /* 登录和客户界面 */
   #loginView { padding-top: 60px; text-align: center; }
   #loginView h1 { font-size: 28px; text-shadow: 0 0 20px rgba(255,255,255,0.3); margin-bottom: 30px;}
   #loginView input { max-width: 300px; margin: 0 auto 15px auto; text-align: center; font-size: 16px; }
-  
   #customerView { padding-top: 30px; text-align: center; }
   #customerView input { width: 220px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; font-weight: bold; background: #fff; color: #000; }
+  #customerView .qq-input { width: 220px; font-size: 18px; letter-spacing: normal; margin: 10px auto; background: rgba(255,255,255,0.9); color: #000; }
   #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: rgba(232, 249, 237, 0.9); border-radius: 10px; display: none; color: #000; }
-  
-  /* 底部悬浮和列表 */
   .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 16px; text-align: center; }
   .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(10,10,12,0.9); border-top: 1px solid rgba(255,255,255,0.1); padding: 12px; text-align: center; font-size: 14px; color: #aaa; z-index: 99; }
-  
   .stats { display: flex; gap: 10px; margin-bottom: 10px; }
   .stat-box { flex: 1; background: rgba(0,0,0,0.5); border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; color: #aaa; }
   .stat-box span { display: block; font-size: 20px; font-weight: bold; color: #fff; margin-top: 5px; }
   .list-box { max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.4); border-radius: 10px; padding: 5px 10px; border: 1px solid rgba(255,255,255,0.05); }
-  .list-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; font-family: monospace; }
+  .list-item { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; font-family: monospace; }
+  .list-item span.top { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .list-item span.qq { color: #ff9500; font-size: 12px; }
 </style>
 </head>
 <body>
 
-<!-- 卖家登录 -->
 <div id="loginView" class="card hide">
   <h1>VeSkin 后台</h1>
   <input type="text" id="agentName" placeholder="账号">
@@ -73,7 +44,6 @@
   <button onclick="doRegister()" style="background:#34c759;">注册新账号</button>
 </div>
 
-<!-- 卖家控制台 -->
 <div id="sellerView" class="hide">
   <div class="card">
     <h2><span>代理：<span id="displayAgent" style="color:#34c759;"></span></span><button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; background:rgba(255,255,255,0.2);">退出</button></h2>
@@ -96,12 +66,22 @@
   </div>
 </div>
 
-<!-- 客户提取界面 -->
 <div id="customerView" class="card hide">
   <h1 style="font-size:22px;">您的专属卡密</h1>
-  <p style="color:#aaa;">请输入卖家发给您的 4 位提取码</p>
-  <input type="text" id="extractCode" maxlength="4" placeholder="提取码">
-  <button onclick="doExtract()" style="width:220px; margin:0 auto;">立即提取</button>
+  
+  <div id="extractForm">
+    <p style="color:#aaa;">请输入卖家发给您的 4 位提取码</p>
+    <input type="text" id="extractCode" maxlength="4" placeholder="提取码">
+    <button onclick="doExtract()" style="width:220px; margin:0 auto;">立即提取</button>
+  </div>
+
+  <div id="qqForm" class="hide">
+    <p style="color:#34c759; font-size:16px; margin-bottom:10px;">提取成功！</p>
+    <p style="color:#fff; font-size:14px; margin-bottom:5px;">为了给您绑定白名单，请填写您的 QQ 号：</p>
+    <input type="text" id="customerQQ" class="qq-input" placeholder="输入您的 QQ 号" inputmode="numeric">
+    <button onclick="submitQQ()" style="width:220px; margin:0 auto; background:#34c759;">确认绑定并查看卡密</button>
+  </div>
+
   <div id="customerResult"></div>
   <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">⬇️ 点击下载 VeSkin 启动器</a>
   <p id="customerMsg" style="color:#ff3b30; font-size:14px; margin-top:20px;"></p>
@@ -110,10 +90,8 @@
 <div class="contact-bar">遇到问题请及时联系卖家：<b style="color:#34c759;">微信/QQ: 12345678</b></div>
 
 <script>
-  const SUPABASE_URL = 'https://uzdsanntkixqmaklglzx.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_pbU8hdJCVw9EschcF1grPQ_IzuSI-Di';
-  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  let currentAgent = ''; let cloudCards = [];
+  const supabaseClient = window.supabase.createClient('https://uzdsanntkixqmaklglzx.supabase.co', 'sb_publishable_pbU8hdJCVw9EschcF1grPQ_IzuSI-Di');
+  let currentAgent = ''; let cloudCards = []; let currentCardId = null;
 
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -160,8 +138,17 @@
     cloudCards = data || [];
     document.getElementById('countUnsold').innerText = cloudCards.filter(c => c.status === 'unsold').length;
     document.getElementById('countSold').innerText = cloudCards.filter(c => c.status === 'sold').length;
+    
     document.getElementById('cardList').innerHTML = cloudCards.length === 0 ? '<div style="text-align:center; color:#999; font-size:13px;">暂无卡密</div>' :
-      cloudCards.map(c => `<div class="list-item"><span>${c.code}</span><span style="color:${c.status === 'sold' ? '#999' : '#34c759'}">${c.status === 'sold' ? '已提取' : '未提取'}</span></div>`).join('');
+      cloudCards.map(c => `
+        <div class="list-item">
+          <span class="top">
+            <span>${c.code}</span>
+            <span style="color:${c.status === 'sold' ? '#999' : '#34c759'}">${c.status === 'sold' ? '已提取' : '未提取'}</span>
+          </span>
+          ${c.qq ? `<span class="qq">客户QQ：${c.qq}</span>` : ''}
+        </div>
+      `).join('');
   }
 
   async function doImport() {
@@ -176,7 +163,7 @@
     if (!data || data.length === 0) return alert('没有未发卡密了！');
     const target = data[0];
     let pin = Math.floor(1000 + Math.random() * 9000).toString();
-    const finalUrl = `${window.location.href.split('?')[0]}?c=1&data=${btoa(encodeURIComponent(pin + '_' + target.code))}`;
+    const finalUrl = `${window.location.href.split('?')[0]}?c=1&data=${btoa(encodeURIComponent(pin + '_' + target.code + '_' + target.id))}`;
     await supabaseClient.from('cards').update({ status: 'sold' }).eq('id', target.id);
     fetchData();
     document.getElementById('resultBox').style.display = 'block';
@@ -193,6 +180,7 @@
     fetchData(); alert('已清空');
   }
 
+  // 客户第一步：验证提取码
   function doExtract() {
     const pin = document.getElementById('extractCode').value;
     if (pin.length !== 4) return alert('请输入4位提取码');
@@ -200,15 +188,34 @@
     if (!payload) return document.getElementById('customerMsg').innerText = '链接无效';
     try {
       const decoded = decodeURIComponent(atob(payload));
-      if (pin === decoded.split('_')[0]) {
-        document.getElementById('customerResult').innerText = decoded.split('_')[1];
-        document.getElementById('customerResult').style.display = 'block';
-        document.getElementById('downloadLink').style.display = 'block';
-        document.getElementById('extractCode').style.display = 'none';
-        document.querySelector('#customerView button').style.display = 'none';
+      const parts = decoded.split('_');
+      if (pin === parts[0]) {
+        // 验证通过，记录卡密ID，显示 QQ 输入框
+        currentCardId = parts[2];
+        document.getElementById('extractForm').classList.add('hide');
+        document.getElementById('qqForm').classList.remove('hide');
         document.getElementById('customerMsg').innerText = '';
       } else { document.getElementById('customerMsg').innerText = '提取码错误'; }
     } catch (e) { document.getElementById('customerMsg').innerText = '链接失效'; }
+  }
+
+  // 客户第二步：提交 QQ 号并查看卡密
+  async function submitQQ() {
+    const qq = document.getElementById('customerQQ').value.trim();
+    if (!qq) return alert('请输入您的 QQ 号');
+    
+    // 把 QQ 号更新到云端数据库
+    await supabaseClient.from('cards').update({ qq: qq }).eq('id', currentCardId);
+    
+    // 解密卡密内容并展示
+    const payload = new URLSearchParams(window.location.search).get('data');
+    const decoded = decodeURIComponent(atob(payload));
+    const cardCode = decoded.split('_')[1];
+    
+    document.getElementById('qqForm').classList.add('hide');
+    document.getElementById('customerResult').innerText = cardCode;
+    document.getElementById('customerResult').style.display = 'block';
+    document.getElementById('downloadLink').style.display = 'block';
   }
 
   init();
