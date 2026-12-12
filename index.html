@@ -15,6 +15,7 @@
   button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
   button.green { background: #34c759; font-size: 18px; padding: 20px; }
   button.red { background: #ff3b30; }
+  button.gray { background: #555; font-size: 14px; padding: 10px; }
   .hide { display: none !important; }
   #loginView { padding-top: 60px; text-align: center; }
   #loginView h1 { font-size: 28px; text-shadow: 0 0 20px rgba(255,255,255,0.3); margin-bottom: 30px;}
@@ -32,6 +33,7 @@
   .list-item { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; font-family: monospace; }
   .list-item span.top { display: flex; justify-content: space-between; margin-bottom: 4px; }
   .list-item span.qq { color: #ff9500; font-size: 12px; }
+  .agent-info { font-size: 14px; color: #34c759; margin-top: 20px; padding: 10px; border-radius: 8px; background: rgba(52, 199, 89, 0.1); display: none; }
 </style>
 </head>
 <body>
@@ -45,16 +47,27 @@
 </div>
 
 <div id="sellerView" class="hide">
+  <!-- 代理设置自己的 QQ -->
   <div class="card">
     <h2><span>代理：<span id="displayAgent" style="color:#34c759;"></span></span><button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; background:rgba(255,255,255,0.2);">退出</button></h2>
+    <div style="display: flex; gap: 10px;">
+      <input type="text" id="myQQ" placeholder="填写您的专属QQ（客户可见）" style="margin:0; flex:1;">
+      <button onclick="saveQQ()" style="width:auto; margin:0; padding: 0 20px; background: #007aff;">保存</button>
+    </div>
+  </div>
+  
+  <div class="card">
+    <h2>导入卡密</h2>
     <textarea id="inputBox" placeholder="每行贴一个卡密"></textarea>
     <button onclick="doImport()">导入到云端</button>
   </div>
+  
   <div class="card">
     <h2>发货链接</h2>
     <button class="green" onclick="generateLink()">生成提取码并复制</button>
     <div id="resultBox" style="margin-top:15px; padding: 10px; background:rgba(0,0,0,0.4); border-radius:10px; display:none; font-size:14px;"></div>
   </div>
+  
   <div class="card">
     <h2>库存清单 <button onclick="fetchData()" style="width:auto; padding:5px 10px; font-size:12px; background:rgba(255,255,255,0.2);">刷新</button></h2>
     <div class="stats">
@@ -76,7 +89,7 @@
   </div>
 
   <div id="qqForm" class="hide">
-    <p style="color:#34c759; font-size:16px; margin-bottom:10px;">提取成功！</p>
+    <p style="color:#34c759; font-size:16px; margin-bottom:10px;">提取码正确！</p>
     <p style="color:#fff; font-size:14px; margin-bottom:5px;">为了给您绑定白名单，请填写您的 QQ 号：</p>
     <input type="text" id="customerQQ" class="qq-input" placeholder="输入您的 QQ 号" inputmode="numeric">
     <button onclick="submitQQ()" style="width:220px; margin:0 auto; background:#34c759;">确认绑定并查看卡密</button>
@@ -84,14 +97,21 @@
 
   <div id="customerResult"></div>
   <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">⬇️ 点击下载 VeSkin 启动器</a>
+  
+  <!-- 客户看到的代理联系方式 -->
+  <div id="agentContact" class="agent-info">
+    遇到问题请联系您的专属客服 QQ：<br>
+    <b id="showAgentQQ" style="font-size: 20px; display: block; margin-top: 8px;"></b>
+  </div>
+
   <p id="customerMsg" style="color:#ff3b30; font-size:14px; margin-top:20px;"></p>
 </div>
 
-<div class="contact-bar">遇到问题请及时联系卖家：<b style="color:#34c759;">微信/QQ: 12345678</b></div>
+<div class="contact-bar">本系统为 VeSkin 官方授权发卡平台</div>
 
 <script>
   const supabaseClient = window.supabase.createClient('https://uzdsanntkixqmaklglzx.supabase.co', 'sb_publishable_pbU8hdJCVw9EschcF1grPQ_IzuSI-Di');
-  let currentAgent = ''; let cloudCards = []; let currentCardId = null;
+  let currentAgent = ''; let cloudCards = []; let currentCardId = null; let currentAgentQQ = '';
 
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
@@ -112,7 +132,7 @@
     if (!name || !pwd) return alert('不能为空');
     const { data } = await supabaseClient.from('agents').select('*').eq('username', name);
     if (data && data.length > 0) return alert('账号已存在');
-    await supabaseClient.from('agents').insert([{ username: name, password: pwd }]);
+    await supabaseClient.from('agents').insert([{ username: name, password: pwd, qq: '' }]);
     alert('注册成功！'); localStorage.setItem('my_agent_name', name); currentAgent = name; showSellerView();
   }
 
@@ -126,11 +146,23 @@
   }
 
   function logout() { localStorage.removeItem('my_agent_name'); location.reload(); }
-  function showSellerView() {
+  
+  async function showSellerView() {
     document.getElementById('loginView').classList.add('hide');
     document.getElementById('sellerView').classList.remove('hide');
     document.getElementById('displayAgent').innerText = currentAgent;
+    // 拉取自己的QQ显示在框里
+    const { data } = await supabaseClient.from('agents').select('qq').eq('username', currentAgent);
+    if (data && data.length > 0) {
+      document.getElementById('myQQ').value = data[0].qq || '';
+    }
     fetchData();
+  }
+
+  async function saveQQ() {
+    const qq = document.getElementById('myQQ').value.trim();
+    await supabaseClient.from('agents').update({ qq: qq }).eq('username', currentAgent);
+    alert('专属 QQ 保存成功！客户现在可以在提取页看到它了。');
   }
 
   async function fetchData() {
@@ -162,10 +194,16 @@
     const { data } = await supabaseClient.from('cards').select('*').eq('creator', currentAgent).eq('status', 'unsold').limit(1);
     if (!data || data.length === 0) return alert('没有未发卡密了！');
     const target = data[0];
+    // 生成一个 4 位提取码
     let pin = Math.floor(1000 + Math.random() * 9000).toString();
-    const finalUrl = `${window.location.href.split('?')[0]}?c=1&data=${btoa(encodeURIComponent(pin + '_' + target.code + '_' + target.id))}`;
+    // 把代理名、卡密ID加密打包（代理名用来查QQ）
+    const payload = btoa(encodeURIComponent(pin + '_' + target.code + '_' + target.id + '_' + currentAgent));
+    const finalUrl = `${window.location.href.split('?')[0]}?c=1&data=${payload}`;
+    
+    // 标记卡密已发
     await supabaseClient.from('cards').update({ status: 'sold' }).eq('id', target.id);
     fetchData();
+    
     document.getElementById('resultBox').style.display = 'block';
     document.getElementById('resultBox').innerHTML = `
       <p><strong>提取码：</strong><span style="color:#34c759;font-size:20px;">${pin}</span></p>
@@ -190,8 +228,8 @@
       const decoded = decodeURIComponent(atob(payload));
       const parts = decoded.split('_');
       if (pin === parts[0]) {
-        // 验证通过，记录卡密ID，显示 QQ 输入框
         currentCardId = parts[2];
+        currentAgentQQ = parts[3]; // 获取代理的名字，用来查QQ
         document.getElementById('extractForm').classList.add('hide');
         document.getElementById('qqForm').classList.remove('hide');
         document.getElementById('customerMsg').innerText = '';
@@ -207,6 +245,9 @@
     // 把 QQ 号更新到云端数据库
     await supabaseClient.from('cards').update({ qq: qq }).eq('id', currentCardId);
     
+    // 去查出对应代理的 QQ 号
+    const { data } = await supabaseClient.from('agents').select('qq').eq('username', currentAgentQQ);
+    
     // 解密卡密内容并展示
     const payload = new URLSearchParams(window.location.search).get('data');
     const decoded = decodeURIComponent(atob(payload));
@@ -216,6 +257,12 @@
     document.getElementById('customerResult').innerText = cardCode;
     document.getElementById('customerResult').style.display = 'block';
     document.getElementById('downloadLink').style.display = 'block';
+    
+    // 如果代理设置了 QQ，就在下面显示出来
+    if (data && data.length > 0 && data[0].qq) {
+      document.getElementById('showAgentQQ').innerText = data[0].qq;
+      document.getElementById('agentContact').style.display = 'block';
+    }
   }
 
   init();
