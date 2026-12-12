@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>多人独立发卡系统</title>
+<title>发卡系统</title>
+<!-- 增加跨域加载失败提示 -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, sans-serif; background: #f2f2f7; margin: 0; padding: 15px; color: #1c1c1e; padding-bottom: 80px; }
@@ -14,6 +16,9 @@
   button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
   button.green { background: #34c759; font-size: 18px; padding: 20px;}
   .hide { display: none !important; }
+  
+  #loginView { padding-top: 30px; text-align: center; }
+  #loginView input { max-width: 300px; text-align: center; font-size: 18px; }
   
   #customerView { padding-top: 30px; text-align: center; }
   #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 10px; font-weight: bold; }
@@ -31,14 +36,13 @@
   .status-tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; font-family: sans-serif; }
   .status-unsold { background: #e8f9ed; color: #34c759; }
   .status-sold { background: #f2f2f7; color: #999; }
-  .loading { text-align: center; padding: 20px; color: #666; font-size: 14px; display: none; }
-  
-  #loginView { text-align: center; padding-top: 50px; }
-  #loginView input { max-width: 300px; text-align: center; font-size: 18px; }
+  .loading { text-align: center; padding: 20px; color: #666; font-size: 14px; }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+
+<!-- 🔥 加了 loading 提示 -->
+<div id="loadingView" style="text-align: center; padding: 50px; font-size: 18px; color: #007aff;">正在连接云端，请稍候...</div>
 
 <div id="loginView" class="card hide">
   <h1 style="color:#333;">发卡后台登录</h1>
@@ -69,7 +73,6 @@
       <div class="stat-box">剩余未发 <span id="countUnsold">-</span></div>
       <div class="stat-box">已发数量 <span id="countSold">-</span></div>
     </div>
-    <div class="loading" id="loadingView">正在读取云端数据...</div>
     <div class="list-box" id="cardList"></div>
   </div>
 </div>
@@ -89,22 +92,40 @@
 </div>
 
 <script>
-  // 🔥 已经帮你填好云端密钥了
+  // 🔥 密钥填好
   const SUPABASE_URL = 'https://uzdsanntkixqmaklglzx.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_pbU8hdJCVw9EschcF1grPQ_IzuSI-Di';
   
-  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  let supabaseClient;
   let cloudCards = [];
   let currentAgent = '';
 
+  // 防弹衣：页面加载完毕后触发
+  window.onload = function() {
+    try {
+      if (!window.supabase) {
+        throw new Error("数据库库文件加载失败，请检查网络。");
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      init();
+    } catch (e) {
+      document.getElementById('loadingView').innerHTML = '<span style="color:red;">初始化失败: ' + e.message + '</span>';
+    }
+  };
+
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
+    
+    // 隐藏 Loading
+    document.getElementById('loadingView').style.display = 'none';
+
     if (urlParams.has('c')) {
       document.getElementById('loginView').classList.add('hide');
       document.getElementById('sellerView').classList.add('hide');
       document.getElementById('customerView').classList.remove('hide');
       return;
     }
+
     currentAgent = localStorage.getItem('my_agent_name') || '';
     if (!currentAgent) {
       document.getElementById('loginView').classList.remove('hide');
@@ -136,17 +157,22 @@
   }
 
   async function fetchData() {
-    document.getElementById('loadingView').style.display = 'block';
-    const { data, error } = await supabase
-      .from('cards')
-      .select('*')
-      .eq('creator', currentAgent) 
-      .order('id', { ascending: false });
-    document.getElementById('loadingView').style.display = 'none';
-    
-    if (error) return alert('读取云端失败：' + error.message);
-    cloudCards = data || [];
-    updateUI();
+    const listBox = document.getElementById('cardList');
+    listBox.innerHTML = '<div class="loading">正在拉取云端库存...</div>';
+
+    try {
+      const { data, error } = await supabaseClient
+        .from('cards')
+        .select('*')
+        .eq('creator', currentAgent) 
+        .order('id', { ascending: false });
+      
+      if (error) throw error;
+      cloudCards = data || [];
+      updateUI();
+    } catch (err) {
+      listBox.innerHTML = '<div style="color:red; text-align:center; font-size:13px;">拉取失败: ' + err.message + '</div>';
+    }
   }
 
   function updateUI() {
@@ -177,61 +203,63 @@
     const lines = text.split('\n').map(s => s.trim()).filter(s => s);
     if (lines.length === 0) return alert('请先粘贴卡密');
     
-    document.getElementById('loadingView').style.display = 'block';
-    document.getElementById('loadingView').innerText = '正在上传云端...';
+    const listBox = document.getElementById('cardList');
+    listBox.innerHTML = '<div class="loading">正在上传到云端...</div>';
     
     const inserts = lines.map(code => ({ code: code, status: 'unsold', creator: currentAgent }));
-    const { error } = await supabase.from('cards').upsert(inserts, { onConflict: 'code', ignoreDuplicates: true });
     
-    document.getElementById('loadingView').style.display = 'none';
-    document.getElementById('loadingView').innerText = '正在读取云端数据...';
-    
-    if (error) {
-      alert('导入失败：' + error.message);
-    } else {
+    try {
+      const { error } = await supabaseClient.from('cards').upsert(inserts, { onConflict: 'code', ignoreDuplicates: true });
+      if (error) throw error;
+      
       document.getElementById('inputBox').value = '';
       alert('成功导入到你的云端库存！');
+      fetchData();
+    } catch (err) {
+      alert('导入失败：' + err.message);
       fetchData();
     }
   }
 
   async function generateLink() {
-    document.getElementById('loadingView').style.display = 'block';
-    const { data: targetData, error: findError } = await supabase
-      .from('cards')
-      .select('*')
-      .eq('creator', currentAgent)
-      .eq('status', 'unsold')
-      .limit(1);
-
-    if (findError || !targetData || targetData.length === 0) {
-      document.getElementById('loadingView').style.display = 'none';
-      return alert('你的库存没有未发出的卡密了！');
-    }
-
-    const target = targetData[0];
-    let pin = Math.floor(1000 + Math.random() * 9000).toString();
-    const payload = btoa(encodeURIComponent(pin + '_' + target.code));
-    const currentUrl = window.location.href.split('?')[0];
-    const finalUrl = `${currentUrl}?c=1&data=${payload}`;
-
-    const { error: updateError } = await supabase
-      .from('cards')
-      .update({ status: 'sold' })
-      .eq('id', target.id)
-      .eq('status', 'unsold');
-
-    document.getElementById('loadingView').style.display = 'none';
-    if (updateError) return alert('生成失败，请重试');
-
-    fetchData();
     const resultBox = document.getElementById('resultBox');
-    resultBox.style.display = 'block';
-    resultBox.innerHTML = `
-      <p><strong>提取码：</strong><span style="color:#d4380d;font-size:20px;">${pin}</span></p>
-      <p><strong>提取链接：</strong><a href="${finalUrl}" target="_blank">点击打开提取页面</a></p>
-      <button style="margin-top:10px;background:#34c759;" onclick="copyText('【专属卡密提取】\\n提取码：${pin}\\n领取链接：${finalUrl}\\n\\n请点击链接输入提取码，提取后记得下载启动器哦。')">一键复制发给客户</button>
-    `;
+    resultBox.style.display = 'none';
+
+    try {
+      const { data: targetData, error: findError } = await supabaseClient
+        .from('cards')
+        .select('*')
+        .eq('creator', currentAgent)
+        .eq('status', 'unsold')
+        .limit(1);
+
+      if (findError) throw findError;
+      if (!targetData || targetData.length === 0) return alert('你的库存没有未发出的卡密了！');
+
+      const target = targetData[0];
+      let pin = Math.floor(1000 + Math.random() * 9000).toString();
+      const payload = btoa(encodeURIComponent(pin + '_' + target.code));
+      const currentUrl = window.location.href.split('?')[0];
+      const finalUrl = `${currentUrl}?c=1&data=${payload}`;
+
+      const { error: updateError } = await supabaseClient
+        .from('cards')
+        .update({ status: 'sold' })
+        .eq('id', target.id)
+        .eq('status', 'unsold');
+
+      if (updateError) throw updateError;
+
+      fetchData();
+      resultBox.style.display = 'block';
+      resultBox.innerHTML = `
+        <p><strong>提取码：</strong><span style="color:#d4380d;font-size:20px;">${pin}</span></p>
+        <p><strong>提取链接：</strong><a href="${finalUrl}" target="_blank">点击打开提取页面</a></p>
+        <button style="margin-top:10px;background:#34c759;" onclick="copyText('【专属卡密提取】\\n提取码：${pin}\\n领取链接：${finalUrl}\\n\\n请点击链接输入提取码，提取后记得下载启动器哦。')">一键复制发给客户</button>
+      `;
+    } catch (err) {
+      alert('生成失败：' + err.message);
+    }
   }
 
   function doExtract() {
@@ -261,15 +289,11 @@
   }
 
   function copyText(text) {
-    navigator.clipboard.writeText(text).then(() => alert('已复制，快去发给客户吧！')).catch(() => fallbackCopy(text));
+    navigator.clipboard.writeText(text).then(() => alert('已复制，快去发给客户吧！')).catch(() => {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); alert('已复制，快去发给客户吧！'); document.body.removeChild(ta);
+    });
   }
-
-  function fallbackCopy(text) {
-    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); alert('已复制，快去发给客户吧！'); document.body.removeChild(ta);
-  }
-
-  init();
 </script>
 </body>
 </html>
