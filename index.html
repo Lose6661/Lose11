@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>安全发卡系统</title>
+<title>独立发卡系统</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -14,6 +14,7 @@
   textarea { height: 80px; }
   button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
   button.green { background: #34c759; font-size: 18px; padding: 20px;}
+  button.red { background: #ff3b30; }
   .hide { display: none !important; }
   
   #loginView { padding-top: 30px; text-align: center; }
@@ -44,10 +45,10 @@
 
 <!-- 登录界面 -->
 <div id="loginView" class="card hide">
-  <h1 style="color:#333;">发卡后台登录</h1>
-  <input type="text" id="agentName" placeholder="输入用户名（代理名）">
-  <input type="password" id="agentPwd" placeholder="输入密码">
-  <button onclick="doLogin()" style="background:#007aff;">登录</button>
+  <h1 style="color:#333;">发卡后台</h1>
+  <input type="text" id="agentName" placeholder="账号（代理名）">
+  <input type="password" id="agentPwd" placeholder="密码">
+  <button onclick="doLogin()" style="background:#007aff;">登 录</button>
   <button onclick="doRegister()" style="background:#34c759;">注册新账号</button>
 </div>
 
@@ -55,7 +56,7 @@
 <div id="sellerView" class="hide">
   <div class="card">
     <h2>
-      <span>代理：<span id="displayAgent" style="color:#007aff;"></span></span>
+      <span>账号：<span id="displayAgent" style="color:#007aff;"></span></span>
       <button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:#e5e5ea; color:#333;">退出</button>
     </h2>
     <textarea id="inputBox" placeholder="每行贴一个卡密，导入后只属于你"></textarea>
@@ -75,6 +76,11 @@
       <div class="stat-box">已发数量 <span id="countSold">-</span></div>
     </div>
     <div class="list-box" id="cardList"></div>
+    
+    <!-- 新增：库存恢复默认 -->
+    <div style="margin-top: 20px; border-top: 1px dashed #ccc; padding-top: 15px;">
+      <button class="red" onclick="resetInventory()">清空我的所有库存（恢复默认）</button>
+    </div>
   </div>
 </div>
 
@@ -130,33 +136,33 @@
     }
   }
 
-  // === 注册逻辑 ===
+  // ================= 账号注册与登录 =================
   async function doRegister() {
     const name = document.getElementById('agentName').value.trim();
     const pwd = document.getElementById('agentPwd').value.trim();
-    if (!name || !pwd) return alert('请填写用户名和密码');
+    if (!name || !pwd) return alert('账号和密码不能为空');
 
     document.getElementById('loginView').style.display = 'none';
     document.getElementById('loadingView').style.display = 'block';
     document.getElementById('loadingView').innerText = '正在注册...';
 
     try {
-      // 检查是否已存在
+      // 查重
       const { data, error } = await supabaseClient.from('agents').select('*').eq('username', name);
       if (error) throw error;
       
       if (data && data.length > 0) {
-        alert('该用户名已被注册，请换一个！');
+        alert('该账号已被注册，请换一个！');
         document.getElementById('loadingView').style.display = 'none';
         document.getElementById('loginView').style.display = 'block';
         return;
       }
 
-      // 插入新用户
+      // 注册新号
       const { error: insError } = await supabaseClient.from('agents').insert([{ username: name, password: pwd }]);
       if (insError) throw insError;
 
-      alert('注册成功！即将为你登录...');
+      alert('注册成功，已自动登录！');
       localStorage.setItem('my_agent_name', name);
       currentAgent = name;
       showSellerView();
@@ -168,11 +174,10 @@
     }
   }
 
-  // === 登录逻辑 ===
   async function doLogin() {
     const name = document.getElementById('agentName').value.trim();
     const pwd = document.getElementById('agentPwd').value.trim();
-    if (!name || !pwd) return alert('请填写用户名和密码');
+    if (!name || !pwd) return alert('账号和密码不能为空');
 
     document.getElementById('loginView').style.display = 'none';
     document.getElementById('loadingView').style.display = 'block';
@@ -183,7 +188,7 @@
       if (error) throw error;
 
       if (!data || data.length === 0) {
-        alert('用户名不存在，请先点击“注册新账号”');
+        alert('账号不存在，请先点击“注册新账号”');
         document.getElementById('loadingView').style.display = 'none';
         document.getElementById('loginView').style.display = 'block';
         return;
@@ -221,11 +226,13 @@
     fetchData();
   }
 
+  // ================= 库存操作 =================
   async function fetchData() {
     const listBox = document.getElementById('cardList');
     listBox.innerHTML = '<div class="loading">正在拉取云端库存...</div>';
 
     try {
+      // 核心隔离：只查当前登录人的数据
       const { data, error } = await supabaseClient
         .from('cards')
         .select('*')
@@ -263,7 +270,6 @@
     }).join('');
   }
 
-  // 导入卡密（只存 creator 隔离，不再存密码了）
   async function doImport() {
     const text = document.getElementById('inputBox').value;
     const lines = text.split('\n').map(s => s.trim()).filter(s => s);
@@ -287,6 +293,29 @@
       fetchData();
     } catch (err) {
       alert('导入失败：' + err.message);
+      fetchData();
+    }
+  }
+
+  // 新增：清空当前账号的所有库存
+  async function resetInventory() {
+    if (!confirm('⚠️ 警告：确定要清空你名下的所有卡密吗？\n（这不会影响其他代理的库存，且不可恢复！）')) return;
+    
+    const listBox = document.getElementById('cardList');
+    listBox.innerHTML = '<div class="loading">正在清空库存...</div>';
+
+    try {
+      const { error } = await supabaseClient
+        .from('cards')
+        .delete()
+        .eq('creator', currentAgent); // 只删自己的
+
+      if (error) throw error;
+      
+      alert('库存已恢复默认（清空完毕）！');
+      fetchData();
+    } catch (err) {
+      alert('清空失败：' + err.message);
       fetchData();
     }
   }
