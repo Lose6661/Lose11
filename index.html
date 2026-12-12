@@ -7,104 +7,165 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 15px; color: #fff; padding-bottom: 80px; background-color: #050505; background-image: radial-gradient(circle at 50% 0%, rgba(80, 80, 80, 0.4) 0%, transparent 70%), linear-gradient(135deg, #1a1a1a 0%, #000 100%); background-attachment: fixed; }
-  .card { background: rgba(25, 25, 30, 0.7); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 20px; margin-bottom: 15px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8); }
-  h2 { font-size: 16px; margin: 0 0 15px 0; display: flex; justify-content: space-between; align-items: center; }
-  textarea, input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; font-size: 14px; margin-bottom: 12px; background: rgba(0,0,0,0.5); color: #fff; outline: none; }
-  textarea { height: 80px; }
-  button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
-  button.green { background: #34c759; font-size: 18px; padding: 20px; }
+  
+  body { 
+    font-family: -apple-system, sans-serif; 
+    margin: 0; padding: 15px; color: #fff; padding-bottom: 80px; 
+    background-color: #1a1a1a;
+    background-image: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('bg.jpg');
+    background-size: cover; background-position: center; background-attachment: fixed;
+  }
+
+  /* 👇 新增的VeSkin文字Logo 👇 */
+  .logo-text {
+    text-align: center;
+    font-size: 42px;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+    background: linear-gradient(to right, #fff, #999, #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0px 5px 15px rgba(255,255,255,0.1);
+  }
+  .logo-text span {
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: 5px;
+    display: block;
+    margin-top: -5px;
+    color: #ccc;
+    -webkit-text-fill-color: #ccc;
+  }
+
+  .card { 
+    background: rgba(40, 40, 40, 0.65); 
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); 
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 20px; padding: 20px; margin-bottom: 18px; 
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); 
+  }
+
+  h2 { font-size: 16px; margin: 0 0 15px 0; display: flex; justify-content: space-between; align-items: center; font-weight: 600; letter-spacing: 0.5px;}
+  
+  textarea, input { 
+    width: 100%; padding: 14px; border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; 
+    font-size: 15px; margin-bottom: 12px; background: rgba(0,0,0,0.4); color: #fff; outline: none; 
+    transition: 0.3s;
+  }
+  textarea:focus, input:focus { border-color: #fff; background: rgba(0,0,0,0.6); }
+  textarea { height: 80px; resize: none; }
+  
+  button { 
+    width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 16px; 
+    font-weight: bold; color: #fff; background: rgba(255,255,255,0.1); margin-bottom: 10px; 
+    cursor: pointer; transition: 0.2s;
+  }
+  button:active { transform: scale(0.97); }
+  button.blue { background: #007aff; box-shadow: 0 4px 15px rgba(0, 122, 255, 0.3); }
+  button.green { background: #34c759; font-size: 18px; padding: 20px; box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3); }
   button.red { background: #ff3b30; }
-  button.gray { background: #555; font-size: 14px; padding: 10px; }
+  
   .hide { display: none !important; }
+  
   #loginView { padding-top: 60px; text-align: center; }
-  #loginView h1 { font-size: 28px; text-shadow: 0 0 20px rgba(255,255,255,0.3); margin-bottom: 30px;}
-  #loginView input { max-width: 300px; margin: 0 auto 15px auto; text-align: center; font-size: 16px; }
-  #customerView { padding-top: 30px; text-align: center; }
-  #customerView input { width: 220px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; font-weight: bold; background: #fff; color: #000; }
-  #customerView .qq-input { width: 220px; font-size: 18px; letter-spacing: normal; margin: 10px auto; background: rgba(255,255,255,0.9); color: #000; }
-  #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: rgba(232, 249, 237, 0.9); border-radius: 10px; display: none; color: #000; }
-  .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 10px; font-weight: bold; font-size: 16px; text-align: center; }
-  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(10,10,12,0.9); border-top: 1px solid rgba(255,255,255,0.1); padding: 12px; text-align: center; font-size: 14px; color: #aaa; z-index: 99; }
+  #loginView input { max-width: 320px; margin: 0 auto 15px auto; text-align: center; font-size: 16px; border-radius: 12px; }
+  
+  #customerView { padding-top: 40px; text-align: center; }
+  #customerView input { width: 240px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; font-weight: bold; background: #fff; color: #000; border-radius: 12px;}
+  #customerView .qq-input { width: 240px; font-size: 18px; letter-spacing: normal; margin: 10px auto; background: rgba(255,255,255,0.9); color: #000; }
+  #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px auto; max-width: 300px; padding: 20px; background: rgba(232, 249, 237, 0.95); border-radius: 12px; display: none; color: #000; }
+  
+  .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 16px; text-align: center; box-shadow: 0 4px 15px rgba(255, 149, 0, 0.4); }
+  
+  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(10,10,10,0.8); backdrop-filter: blur(15px); border-top: 1px solid rgba(255,255,255,0.1); padding: 15px; text-align: center; font-size: 13px; color: #aaa; z-index: 99; }
+  
   .stats { display: flex; gap: 10px; margin-bottom: 10px; }
-  .stat-box { flex: 1; background: rgba(0,0,0,0.5); border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; color: #aaa; }
-  .stat-box span { display: block; font-size: 20px; font-weight: bold; color: #fff; margin-top: 5px; }
-  .list-box { max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.4); border-radius: 10px; padding: 5px 10px; border: 1px solid rgba(255,255,255,0.05); }
-  .list-item { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; font-family: monospace; }
+  .stat-box { flex: 1; background: rgba(0,0,0,0.4); border-radius: 12px; padding: 12px; text-align: center; font-size: 13px; color: #aaa; border: 1px solid rgba(255,255,255,0.05); }
+  .stat-box span { display: block; font-size: 22px; font-weight: bold; color: #fff; margin-top: 5px; }
+  .list-box { max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.4); border-radius: 12px; padding: 5px 12px; border: 1px solid rgba(255,255,255,0.05); }
+  .list-item { display: flex; flex-direction: column; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; font-family: monospace; }
+  .list-item:last-child { border: none; }
   .list-item span.top { display: flex; justify-content: space-between; margin-bottom: 4px; }
-  .list-item span.qq { color: #ff9500; font-size: 12px; }
-  .agent-info { font-size: 14px; color: #34c759; margin-top: 20px; padding: 10px; border-radius: 8px; background: rgba(52, 199, 89, 0.1); display: none; }
+  .list-item span.qq { color: #ff9500; font-size: 12px; font-family: sans-serif; margin-top: 5px;}
+  .agent-info { font-size: 14px; color: #34c759; margin-top: 20px; padding: 15px; border-radius: 12px; background: rgba(52, 199, 89, 0.15); display: none; border: 1px solid rgba(52, 199, 89, 0.3);}
 </style>
 </head>
 <body>
 
-<div id="loginView" class="card hide">
-  <h1>VeSkin 后台</h1>
-  <input type="text" id="agentName" placeholder="账号">
-  <input type="password" id="agentPwd" placeholder="密码">
-  <button onclick="doLogin()">登 录</button>
-  <button onclick="doRegister()" style="background:#34c759;">注册新账号</button>
+<div id="loginView" class="hide">
+  <div class="logo-text">VeSkin<span>OFFICIAL PORTAL</span></div>
+  <div class="card" style="background: rgba(30,30,30,0.7);">
+    <input type="text" id="agentName" placeholder="账号">
+    <input type="password" id="agentPwd" placeholder="密码">
+    <button class="blue" onclick="doLogin()">登 录</button>
+    <button class="green" onclick="doRegister()">注册新账号</button>
+  </div>
 </div>
 
 <div id="sellerView" class="hide">
-  <!-- 代理设置自己的 QQ -->
+  <div class="logo-text" style="font-size: 30px; margin-bottom: 15px;">VeSkin</div>
+  
   <div class="card">
-    <h2><span>代理：<span id="displayAgent" style="color:#34c759;"></span></span><button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; background:rgba(255,255,255,0.2);">退出</button></h2>
+    <h2><span>代理：<span id="displayAgent" style="color:#34c759;"></span></span><button onclick="logout()" style="width:auto; padding:8px 12px; font-size:12px; background:rgba(255,255,255,0.1); margin:0; border-radius: 8px;">退出</button></h2>
     <div style="display: flex; gap: 10px;">
       <input type="text" id="myQQ" placeholder="填写您的专属QQ（客户可见）" style="margin:0; flex:1;">
-      <button onclick="saveQQ()" style="width:auto; margin:0; padding: 0 20px; background: #007aff;">保存</button>
+      <button onclick="saveQQ()" class="blue" style="width:auto; margin:0; padding: 0 20px;">保存</button>
     </div>
   </div>
   
   <div class="card">
     <h2>导入卡密</h2>
     <textarea id="inputBox" placeholder="每行贴一个卡密"></textarea>
-    <button onclick="doImport()">导入到云端</button>
+    <button class="blue" onclick="doImport()">导入到云端</button>
   </div>
   
   <div class="card">
     <h2>发货链接</h2>
     <button class="green" onclick="generateLink()">生成提取码并复制</button>
-    <div id="resultBox" style="margin-top:15px; padding: 10px; background:rgba(0,0,0,0.4); border-radius:10px; display:none; font-size:14px;"></div>
+    <div id="resultBox" style="margin-top:15px; padding: 15px; background:rgba(0,0,0,0.5); border-radius:12px; display:none; font-size:14px; line-height: 1.6;"></div>
   </div>
   
   <div class="card">
-    <h2>库存清单 <button onclick="fetchData()" style="width:auto; padding:5px 10px; font-size:12px; background:rgba(255,255,255,0.2);">刷新</button></h2>
+    <h2>库存清单 <button onclick="fetchData()" style="width:auto; padding:8px 12px; font-size:12px; background:rgba(255,255,255,0.1); margin:0; border-radius: 8px;">刷新</button></h2>
     <div class="stats">
       <div class="stat-box">剩余 <span id="countUnsold">-</span></div>
       <div class="stat-box">已发 <span id="countSold">-</span></div>
     </div>
     <div class="list-box" id="cardList"></div>
-    <button class="red" onclick="resetInventory()" style="margin-top:15px;">清空我的所有库存</button>
+    <button class="red" onclick="resetInventory()" style="margin-top:15px;">清空所有库存</button>
   </div>
 </div>
 
-<div id="customerView" class="card hide">
-  <h1 style="font-size:22px;">您的专属卡密</h1>
+<div id="customerView" class="hide">
+  <div class="logo-text" style="font-size: 32px; margin-bottom: 20px;">VeSkin</div>
   
-  <div id="extractForm">
-    <p style="color:#aaa;">请输入卖家发给您的 4 位提取码</p>
-    <input type="text" id="extractCode" maxlength="4" placeholder="提取码">
-    <button onclick="doExtract()" style="width:220px; margin:0 auto;">立即提取</button>
-  </div>
+  <div class="card" style="text-align: center;">
+    <div id="extractForm">
+      <p style="color:#ccc;">请输入卖家发给您的 4 位提取码</p>
+      <input type="text" id="extractCode" maxlength="4" placeholder="提取码">
+      <button class="blue" onclick="doExtract()" style="width:220px; margin:0 auto;">立即提取</button>
+    </div>
 
-  <div id="qqForm" class="hide">
-    <p style="color:#34c759; font-size:16px; margin-bottom:10px;">提取码正确！</p>
-    <p style="color:#fff; font-size:14px; margin-bottom:5px;">为了给您绑定白名单，请填写您的 QQ 号：</p>
-    <input type="text" id="customerQQ" class="qq-input" placeholder="输入您的 QQ 号" inputmode="numeric">
-    <button onclick="submitQQ()" style="width:220px; margin:0 auto; background:#34c759;">确认绑定并查看卡密</button>
-  </div>
+    <div id="qqForm" class="hide">
+      <p style="color:#34c759; font-size:16px; margin-bottom:10px;">提取码正确！</p>
+      <p style="color:#ccc; font-size:14px; margin-bottom:5px;">为了给您绑定白名单，请填写您的 QQ 号：</p>
+      <input type="text" id="customerQQ" class="qq-input" placeholder="输入您的 QQ 号" inputmode="numeric">
+      <button class="green" onclick="submitQQ()" style="width:220px; margin:0 auto;">确认绑定并查看卡密</button>
+    </div>
 
-  <div id="customerResult"></div>
-  <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">⬇️ 点击下载 VeSkin 启动器</a>
-  
-  <!-- 客户看到的代理联系方式 -->
-  <div id="agentContact" class="agent-info">
-    遇到问题请联系您的专属客服 QQ：<br>
-    <b id="showAgentQQ" style="font-size: 20px; display: block; margin-top: 8px;"></b>
-  </div>
+    <div id="customerResult"></div>
+    <a href="http://www.veskin1.com/activate" target="_blank" id="downloadLink" class="download-btn">⬇️ 点击下载 VeSkin 启动器</a>
+    
+    <div id="agentContact" class="agent-info">
+      遇到问题请联系您的专属客服 QQ：<br>
+      <b id="showAgentQQ" style="font-size: 22px; display: block; margin-top: 8px;"></b>
+    </div>
 
-  <p id="customerMsg" style="color:#ff3b30; font-size:14px; margin-top:20px;"></p>
+    <p id="customerMsg" style="color:#ff3b30; font-size:14px; margin-top:20px;"></p>
+  </div>
 </div>
 
 <div class="contact-bar">本系统为 VeSkin 官方授权发卡平台</div>
@@ -151,7 +212,6 @@
     document.getElementById('loginView').classList.add('hide');
     document.getElementById('sellerView').classList.remove('hide');
     document.getElementById('displayAgent').innerText = currentAgent;
-    // 拉取自己的QQ显示在框里
     const { data } = await supabaseClient.from('agents').select('qq').eq('username', currentAgent);
     if (data && data.length > 0) {
       document.getElementById('myQQ').value = data[0].qq || '';
@@ -171,7 +231,7 @@
     document.getElementById('countUnsold').innerText = cloudCards.filter(c => c.status === 'unsold').length;
     document.getElementById('countSold').innerText = cloudCards.filter(c => c.status === 'sold').length;
     
-    document.getElementById('cardList').innerHTML = cloudCards.length === 0 ? '<div style="text-align:center; color:#999; font-size:13px;">暂无卡密</div>' :
+    document.getElementById('cardList').innerHTML = cloudCards.length === 0 ? '<div style="text-align:center; color:#999; font-size:13px; padding: 10px;">暂无卡密</div>' :
       cloudCards.map(c => `
         <div class="list-item">
           <span class="top">
@@ -194,21 +254,18 @@
     const { data } = await supabaseClient.from('cards').select('*').eq('creator', currentAgent).eq('status', 'unsold').limit(1);
     if (!data || data.length === 0) return alert('没有未发卡密了！');
     const target = data[0];
-    // 生成一个 4 位提取码
     let pin = Math.floor(1000 + Math.random() * 9000).toString();
-    // 把代理名、卡密ID加密打包（代理名用来查QQ）
     const payload = btoa(encodeURIComponent(pin + '_' + target.code + '_' + target.id + '_' + currentAgent));
     const finalUrl = `${window.location.href.split('?')[0]}?c=1&data=${payload}`;
     
-    // 标记卡密已发
     await supabaseClient.from('cards').update({ status: 'sold' }).eq('id', target.id);
     fetchData();
     
     document.getElementById('resultBox').style.display = 'block';
     document.getElementById('resultBox').innerHTML = `
-      <p><strong>提取码：</strong><span style="color:#34c759;font-size:20px;">${pin}</span></p>
-      <p><strong>链接：</strong><a href="${finalUrl}" target="_blank" style="color:#007aff;">点击打开</a></p>
-      <button style="margin-top:10px;background:#34c759;" onclick="navigator.clipboard.writeText('【卡密提取】\\n提取码：${pin}\\n链接：${finalUrl}'); alert('已复制')">一键复制</button>
+      <p><strong>提取码：</strong><span style="color:#34c759;font-size:22px; font-weight:bold;">${pin}</span></p>
+      <p><strong>链接：</strong><a href="${finalUrl}" target="_blank" style="color:#007aff; word-break: break-all;">点击打开</a></p>
+      <button class="green" style="margin-top:10px; padding: 12px;" onclick="navigator.clipboard.writeText('【卡密提取】\\n提取码：${pin}\\n链接：${finalUrl}'); alert('已复制')">一键复制</button>
     `;
   }
 
@@ -218,7 +275,6 @@
     fetchData(); alert('已清空');
   }
 
-  // 客户第一步：验证提取码
   function doExtract() {
     const pin = document.getElementById('extractCode').value;
     if (pin.length !== 4) return alert('请输入4位提取码');
@@ -229,7 +285,7 @@
       const parts = decoded.split('_');
       if (pin === parts[0]) {
         currentCardId = parts[2];
-        currentAgentQQ = parts[3]; // 获取代理的名字，用来查QQ
+        currentAgentQQ = parts[3]; 
         document.getElementById('extractForm').classList.add('hide');
         document.getElementById('qqForm').classList.remove('hide');
         document.getElementById('customerMsg').innerText = '';
@@ -237,18 +293,12 @@
     } catch (e) { document.getElementById('customerMsg').innerText = '链接失效'; }
   }
 
-  // 客户第二步：提交 QQ 号并查看卡密
   async function submitQQ() {
     const qq = document.getElementById('customerQQ').value.trim();
     if (!qq) return alert('请输入您的 QQ 号');
-    
-    // 把 QQ 号更新到云端数据库
     await supabaseClient.from('cards').update({ qq: qq }).eq('id', currentCardId);
     
-    // 去查出对应代理的 QQ 号
     const { data } = await supabaseClient.from('agents').select('qq').eq('username', currentAgentQQ);
-    
-    // 解密卡密内容并展示
     const payload = new URLSearchParams(window.location.search).get('data');
     const decoded = decodeURIComponent(atob(payload));
     const cardCode = decoded.split('_')[1];
@@ -258,7 +308,6 @@
     document.getElementById('customerResult').style.display = 'block';
     document.getElementById('downloadLink').style.display = 'block';
     
-    // 如果代理设置了 QQ，就在下面显示出来
     if (data && data.length > 0 && data[0].qq) {
       document.getElementById('showAgentQQ').innerText = data[0].qq;
       document.getElementById('agentContact').style.display = 'block';
