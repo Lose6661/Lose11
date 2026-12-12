@@ -3,22 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>发卡系统</title>
-<!-- 增加跨域加载失败提示 -->
+<title>安全发卡系统</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { font-family: -apple-system, sans-serif; background: #f2f2f7; margin: 0; padding: 15px; color: #1c1c1e; padding-bottom: 80px; }
   .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
   h2 { font-size: 16px; margin: 0 0 10px 0; color: #333; display: flex; justify-content: space-between; align-items: center; }
-  textarea, input[type="text"] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; margin-bottom: 10px; resize: none; }
+  textarea, input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; margin-bottom: 10px; resize: none; }
   textarea { height: 80px; }
   button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
   button.green { background: #34c759; font-size: 18px; padding: 20px;}
   .hide { display: none !important; }
   
   #loginView { padding-top: 30px; text-align: center; }
-  #loginView input { max-width: 300px; text-align: center; font-size: 18px; }
+  #loginView input { max-width: 300px; text-align: center; font-size: 16px; }
   
   #customerView { padding-top: 30px; text-align: center; }
   #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 10px; font-weight: bold; }
@@ -41,21 +40,20 @@
 </head>
 <body>
 
-<!-- 🔥 加了 loading 提示 -->
 <div id="loadingView" style="text-align: center; padding: 50px; font-size: 18px; color: #007aff;">正在连接云端，请稍候...</div>
 
 <div id="loginView" class="card hide">
   <h1 style="color:#333;">发卡后台登录</h1>
-  <p style="color:#666;font-size:14px;">请输入你的代理名称（请牢记，用于区分你的卡密）</p>
-  <input type="text" id="agentName" placeholder="例如：张三、总代A">
-  <button onclick="doLogin()">进入我的后台</button>
+  <input type="text" id="agentName" placeholder="输入代理名称">
+  <input type="password" id="agentPwd" placeholder="输入密码（首次输入即注册）">
+  <button onclick="doLogin()">登录 / 注册</button>
 </div>
 
 <div id="sellerView" class="hide">
   <div class="card">
     <h2>
       <span>代理：<span id="displayAgent" style="color:#007aff;"></span></span>
-      <button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:#e5e5ea; color:#333;">切换</button>
+      <button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:#e5e5ea; color:#333;">退出</button>
     </h2>
     <textarea id="inputBox" placeholder="每行贴一个卡密，导入后只属于你"></textarea>
     <button onclick="doImport()">导入到我的云端</button>
@@ -92,7 +90,6 @@
 </div>
 
 <script>
-  // 🔥 密钥填好
   const SUPABASE_URL = 'https://uzdsanntkixqmaklglzx.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_pbU8hdJCVw9EschcF1grPQ_IzuSI-Di';
   
@@ -100,12 +97,9 @@
   let cloudCards = [];
   let currentAgent = '';
 
-  // 防弹衣：页面加载完毕后触发
   window.onload = function() {
     try {
-      if (!window.supabase) {
-        throw new Error("数据库库文件加载失败，请检查网络。");
-      }
+      if (!window.supabase) throw new Error("数据库文件加载失败，请刷新网页。");
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       init();
     } catch (e) {
@@ -115,8 +109,6 @@
 
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
-    
-    // 隐藏 Loading
     document.getElementById('loadingView').style.display = 'none';
 
     if (urlParams.has('c')) {
@@ -134,13 +126,49 @@
     }
   }
 
-  function doLogin() {
+  // 核心修改：登录与密码验证
+  async function doLogin() {
     const name = document.getElementById('agentName').value.trim();
-    if (!name) return alert('请输入代理名');
+    const pwd = document.getElementById('agentPwd').value.trim();
+    
+    if (!name || !pwd) return alert('代理名和密码不能为空');
     if (name.includes(' ') || name.includes('_')) return alert('代理名不能包含空格或下划线');
-    localStorage.setItem('my_agent_name', name);
-    currentAgent = name;
-    showSellerView();
+
+    document.getElementById('loginView').style.display = 'none';
+    document.getElementById('loadingView').style.display = 'block';
+    document.getElementById('loadingView').innerText = '正在验证身份...';
+
+    try {
+      // 查询云端是否有这个代理的卡密记录
+      const { data, error } = await supabaseClient
+        .from('cards')
+        .select('agent_password')
+        .eq('creator', name)
+        .limit(1);
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        // 如果云端有记录，校验密码
+        const savedPwd = data[0].agent_password;
+        if (savedPwd && savedPwd !== pwd) {
+          alert('密码错误，无法登录！');
+          document.getElementById('loadingView').style.display = 'none';
+          document.getElementById('loginView').style.display = 'block';
+          return;
+        }
+      } 
+      
+      // 密码正确或第一次注册，放行
+      localStorage.setItem('my_agent_name', name);
+      currentAgent = name;
+      showSellerView();
+
+    } catch (err) {
+      alert('验证失败: ' + err.message);
+      document.getElementById('loadingView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'block';
+    }
   }
 
   function logout() {
@@ -149,6 +177,7 @@
   }
 
   function showSellerView() {
+    document.getElementById('loadingView').style.display = 'none';
     document.getElementById('loginView').classList.add('hide');
     document.getElementById('customerView').classList.add('hide');
     document.getElementById('sellerView').classList.remove('hide');
@@ -198,15 +227,23 @@
     }).join('');
   }
 
+  // 导入卡密时，把密码一起存入云端
   async function doImport() {
     const text = document.getElementById('inputBox').value;
+    const pwd = document.getElementById('agentPwd').value.trim(); // 刚输入的密码
     const lines = text.split('\n').map(s => s.trim()).filter(s => s);
     if (lines.length === 0) return alert('请先粘贴卡密');
     
     const listBox = document.getElementById('cardList');
     listBox.innerHTML = '<div class="loading">正在上传到云端...</div>';
     
-    const inserts = lines.map(code => ({ code: code, status: 'unsold', creator: currentAgent }));
+    // 注意：这里把密码也带上，如果之前没记录密码，现在就会存进去
+    const inserts = lines.map(code => ({ 
+      code: code, 
+      status: 'unsold', 
+      creator: currentAgent,
+      agent_password: pwd // 存入密码字段，作为后续验证凭证
+    }));
     
     try {
       const { error } = await supabaseClient.from('cards').upsert(inserts, { onConflict: 'code', ignoreDuplicates: true });
