@@ -8,68 +8,69 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   
-  /* 🔥 这里是新增的壁纸和毛玻璃 UI */
   body { 
     font-family: -apple-system, sans-serif; 
     margin: 0; 
     padding: 15px; 
-    color: #1c1c1e; 
+    color: #fff; 
     padding-bottom: 80px; 
     
-    /* 背景设置 */
-    background-color: #1a1a1a;
-    background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('bg.jpg');
+    /* 🔥 终极背景设置：带有深色遮罩，保证文字清晰 */
+    background-color: #111;
+    background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('bg.jpg');
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
     background-repeat: no-repeat;
   }
 
-  /* 卡片改成半透明磨砂玻璃效果 */
+  /* 🔥 超帅的毛玻璃卡片 */
   .card { 
-    background: rgba(255, 255, 255, 0.85); 
+    background: rgba(30, 30, 30, 0.6); 
     backdrop-filter: blur(15px); 
     -webkit-backdrop-filter: blur(15px); 
-    border: 1px solid rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 16px; 
     padding: 20px; 
     margin-bottom: 15px; 
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15); 
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); 
   }
 
-  h2 { font-size: 16px; margin: 0 0 15px 0; color: #111; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
-  textarea, input { width: 100%; padding: 12px; border: 1px solid rgba(0,0,0,0.1); border-radius: 10px; font-size: 14px; margin-bottom: 12px; resize: none; background: rgba(255,255,255,0.9); }
+  h2 { font-size: 16px; margin: 0 0 15px 0; color: #fff; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+  textarea, input { width: 100%; padding: 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; font-size: 14px; margin-bottom: 12px; resize: none; background: rgba(0,0,0,0.4); color: #fff; outline: none; }
+  input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.5); }
   textarea { height: 80px; }
   button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
   button:active { transform: scale(0.98); }
-  button.green { background: #34c759; font-size: 18px; padding: 20px; box-shadow: 0 4px 15px rgba(52, 199, 89, 0.4); }
+  button.green { background: #34c759; font-size: 18px; padding: 20px; box-shadow: 0 4px 15px rgba(52, 199, 89, 0.3); }
   button.red { background: #ff3b30; }
   .hide { display: none !important; }
   
   #loginView { padding-top: 50px; text-align: center; }
-  #loginView h1 { color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.5); margin-bottom: 30px; font-size: 28px;}
-  #loginView input { max-width: 300px; text-align: center; font-size: 16px; }
+  #loginView h1 { color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin-bottom: 30px; font-size: 28px;}
+  #loginView input { max-width: 300px; text-align: center; font-size: 16px; margin: 0 auto 15px auto; }
   
   #customerView { padding-top: 30px; text-align: center; }
-  #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 12px; font-weight: bold; }
-  #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: rgba(232, 249, 237, 0.9); border-radius: 12px; display: none; word-break: break-all; }
+  #customerView h1, #customerView p { color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,0.8); }
+  #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 12px; font-weight: bold; background: rgba(255,255,255,0.9); color: #000;}
+  #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: rgba(232, 249, 237, 0.9); border-radius: 12px; display: none; word-break: break-all; color: #000;}
   
   .download-btn { display: none; width: 90%; max-width: 300px; margin: 15px auto; background: #ff9500; color: #fff; text-decoration: none; padding: 15px; border-radius: 12px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 15px rgba(255, 149, 0, 0.4); transition: 0.2s;}
   .download-btn:active { transform: scale(0.98); }
   
-  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(20,20,20,0.85); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.1); padding: 12px 15px; text-align: center; font-size: 14px; color: #ccc; z-index: 999; }
+  .contact-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); border-top: 1px solid rgba(255,255,255,0.1); padding: 12px 15px; text-align: center; font-size: 14px; color: #ccc; z-index: 999; }
   .contact-bar b { color: #34c759; font-size: 16px; margin-left: 5px;}
 
   .stats { display: flex; gap: 10px; margin-bottom: 10px; }
-  .stat-box { flex: 1; background: rgba(0,0,0,0.05); border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; color: #555; }
-  .stat-box span { display: block; font-size: 20px; font-weight: bold; color: #007aff; margin-top: 5px; }
-  .list-box { max-height: 250px; overflow-y: auto; border: 1px solid rgba(0,0,0,0.05); background: rgba(255,255,255,0.6); border-radius: 10px; padding: 5px 10px; }
-  .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(0,0,0,0.05); font-size: 13px; font-family: monospace; }
+  .stat-box { flex: 1; background: rgba(0,0,0,0.4); border-radius: 10px; padding: 10px; text-align: center; font-size: 13px; color: #ccc; }
+  .stat-box span { display: block; font-size: 20px; font-weight: bold; color: #fff; margin-top: 5px; }
+  .list-box { max-height: 250px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); border-radius: 10px; padding: 5px 10px; }
+  .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 13px; font-family: monospace; }
   .list-item:last-child { border-bottom: none; }
   .status-tag { font-size: 12px; padding: 2px 6px; border-radius: 4px; font-family: sans-serif; }
   .status-unsold { background: #34c759; color: #fff; }
-  .status-sold { background: #999; color: #fff; }
-  .loading { text-align: center; padding: 20px; color: #666; font-size: 14px; }
+  .status-sold { background: #666; color: #fff; }
+  .loading { text-align: center; padding: 20px; color: #ccc; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -77,8 +78,8 @@
 <div id="loadingView" style="text-align: center; padding: 50px; font-size: 18px; color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,0.8);">正在连接云端，请稍候...</div>
 
 <!-- 登录界面 -->
-<div id="loginView" class="card hide" style="background: rgba(255, 255, 255, 0.9);">
-  <h1>VeSkin 后台系统</h1>
+<div id="loginView" class="card hide">
+  <h1>VeSkin 后台</h1>
   <input type="text" id="agentName" placeholder="账号（代理名）">
   <input type="password" id="agentPwd" placeholder="密码">
   <button onclick="doLogin()" style="background:#007aff;">登 录</button>
@@ -89,8 +90,8 @@
 <div id="sellerView" class="hide">
   <div class="card">
     <h2>
-      <span>账号：<span id="displayAgent" style="color:#007aff;"></span></span>
-      <button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:rgba(0,0,0,0.1); color:#333;">退出</button>
+      <span>代理：<span id="displayAgent" style="color:#34c759;"></span></span>
+      <button onclick="logout()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:rgba(255,255,255,0.2); color:#fff;">退出</button>
     </h2>
     <textarea id="inputBox" placeholder="每行贴一个卡密，导入后只属于你"></textarea>
     <button onclick="doImport()">导入到我的云端</button>
@@ -99,19 +100,19 @@
   <div class="card">
     <h2>生成发货链接</h2>
     <button class="green" onclick="generateLink()">生成提取码并复制</button>
-    <div id="resultBox" style="margin-top:15px; padding: 10px; background:rgba(240, 248, 255, 0.8); border-radius:10px; display:none; word-break: break-all; font-size:14px; line-height:1.6;"></div>
+    <div id="resultBox" style="margin-top:15px; padding: 10px; background:rgba(0,0,0,0.4); border-radius:10px; display:none; word-break: break-all; font-size:14px; line-height:1.6;"></div>
   </div>
 
   <div class="card">
-    <h2>我的库存清单 <button onclick="fetchData()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:rgba(0,0,0,0.1); color:#333;">刷新</button></h2>
+    <h2>我的库存清单 <button onclick="fetchData()" style="width:auto; padding:5px 10px; font-size:12px; margin:0; background:rgba(255,255,255,0.2); color:#fff;">刷新</button></h2>
     <div class="stats">
       <div class="stat-box">剩余未发 <span id="countUnsold">-</span></div>
       <div class="stat-box">已发数量 <span id="countSold">-</span></div>
     </div>
     <div class="list-box" id="cardList"></div>
     
-    <div style="margin-top: 20px; border-top: 1px dashed rgba(0,0,0,0.1); padding-top: 15px;">
-      <button class="red" onclick="resetInventory()">清空我的所有库存（恢复默认）</button>
+    <div style="margin-top: 20px; border-top: 1px dashed rgba(255,255,255,0.2); padding-top: 15px;">
+      <button class="red" onclick="resetInventory()">清空我的所有库存</button>
     </div>
   </div>
 </div>
@@ -119,7 +120,7 @@
 <!-- 客户提取界面 -->
 <div id="customerView" class="card hide">
   <h1 style="font-size:22px;">您的专属卡密</h1>
-  <p style="color:#666;font-size:14px;">请输入卖家发给您的 4 位提取码</p>
+  <p style="font-size:14px;">请输入卖家发给您的 4 位提取码</p>
   <input type="text" id="extractCode" maxlength="4" placeholder="输入提取码" inputmode="numeric">
   <button onclick="doExtract()" style="width:220px;margin:0 auto;">立即提取</button>
   <div id="customerResult"></div>
@@ -282,7 +283,7 @@
 
     const listBox = document.getElementById('cardList');
     if (cloudCards.length === 0) {
-      listBox.innerHTML = '<div style="text-align:center; color:#999; padding:10px; font-size:13px;">你还没有导入卡密</div>';
+      listBox.innerHTML = '<div style="text-align:center; color:#ccc; padding:10px; font-size:13px;">你还没有导入卡密</div>';
       return;
     }
 
@@ -378,8 +379,8 @@
       fetchData();
       resultBox.style.display = 'block';
       resultBox.innerHTML = `
-        <p><strong>提取码：</strong><span style="color:#d4380d;font-size:20px;">${pin}</span></p>
-        <p><strong>提取链接：</strong><a href="${finalUrl}" target="_blank">点击打开提取页面</a></p>
+        <p><strong>提取码：</strong><span style="color:#34c759;font-size:20px;">${pin}</span></p>
+        <p><strong>提取链接：</strong><a href="${finalUrl}" target="_blank" style="color:#007aff;">点击打开提取页面</a></p>
         <button style="margin-top:10px;background:#34c759;" onclick="copyText('【专属卡密提取】\\n提取码：${pin}\\n领取链接：${finalUrl}\\n\\n请点击链接输入提取码，提取后记得下载启动器哦。')">一键复制发给客户</button>
       `;
     } catch (err) {
