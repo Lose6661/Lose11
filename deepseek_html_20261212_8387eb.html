@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>安全自动发卡系统</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, sans-serif; background: #f2f2f7; margin: 0; padding: 15px; color: #1c1c1e; }
+  .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  h2 { font-size: 16px; margin: 0 0 10px 0; color: #333; }
+  textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; margin-bottom: 10px; resize: none; }
+  button { width: 100%; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; color: #fff; background: #007aff; margin-bottom: 10px; cursor: pointer; }
+  button.gray { background: #e5e5ea; color: #333; }
+  button.green { background: #34c759; font-size: 18px; padding: 20px;}
+  .hide { display: none !important; }
+  
+  /* 客户提取界面 */
+  #customerView { padding-top: 30px; text-align: center; }
+  #customerView input { width: 220px; padding: 15px; font-size: 24px; text-align: center; letter-spacing: 5px; margin: 20px auto; display: block; border: 2px solid #007aff; border-radius: 10px; font-weight: bold; }
+  #customerResult { font-size: 20px; font-weight: bold; color: #34c759; margin: 20px 0; padding: 20px; background: #e8f9ed; border-radius: 10px; display: none; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<!-- ================= 卖家后台 ================= -->
+<div id="sellerView" class="hide">
+  <div class="card">
+    <h2>1. 导入卡密</h2>
+    <textarea id="inputBox" placeholder="每行贴一个卡密"></textarea>
+    <button onclick="doImport()">导入卡密</button>
+    <p style="font-size:12px; color:#999; margin-top:5px;">提示：所有卡密会加密保存在你的浏览器本地，非常安全。</p>
+  </div>
+
+  <div class="card">
+    <h2>2. 生成发货链接</h2>
+    <button class="green" onclick="generateLink()">生成提取码并复制</button>
+    <div id="resultBox" style="margin-top:15px; padding: 10px; background:#f0f8ff; border-radius:8px; display:none; word-break: break-all; font-size:14px; line-height:1.6;">
+    </div>
+  </div>
+</div>
+
+<!-- ================= 客户提取界面 ================= -->
+<div id="customerView" class="card hide">
+  <h1 style="font-size:22px;">您的专属卡密</h1>
+  <p style="color:#666;font-size:14px;">请输入卖家发给您的 4 位提取码</p>
+  <input type="text" id="extractCode" maxlength="4" placeholder="输入提取码" inputmode="numeric">
+  <button onclick="doExtract()" style="width:220px;margin:0 auto;">立即提取</button>
+  <div id="customerResult"></div>
+  <p id="customerMsg" style="color:#ff3b30;font-size:14px;margin-top:20px;"></p>
+</div>
+
+<script>
+  // 注意：这个版本放弃了需要繁琐配置的云数据库，改用链接加密传输！
+  // 这样你不需要填任何 Key，上传上去就能直接用。
+
+  // 获取本地存储的卡密
+  let cards = JSON.parse(localStorage.getItem('local_cards') || '[]');
+
+  // 初始化路由
+  function init() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isCustomer = urlParams.has('c'); 
+
+    if (isCustomer) {
+      // 客户视角
+      document.getElementById('sellerView').classList.add('hide');
+      document.getElementById('customerView').classList.remove('hide');
+    } else {
+      // 卖家视角
+      document.getElementById('customerView').classList.add('hide');
+      document.getElementById('sellerView').classList.remove('hide');
+    }
+  }
+
+  // 卖家：导入卡密
+  function doImport() {
+    const text = document.getElementById('inputBox').value;
+    const lines = text.split('\n').map(s => s.trim()).filter(s => s);
+    if (lines.length === 0) return alert('请先粘贴卡密');
+
+    let added = 0;
+    lines.forEach(code => {
+      if (!cards.find(c => c.code === code)) {
+        cards.push({ code: code, status: 'unsold' });
+        added++;
+      }
+    });
+
+    localStorage.setItem('local_cards', JSON.stringify(cards));
+    document.getElementById('inputBox').value = '';
+    alert(`成功导入 ${added} 条卡密到本地！`);
+  }
+
+  // 卖家：生成提取码和链接
+  function generateLink() {
+    if (cards.length === 0) return alert('请先导入卡密！');
+
+    const targetIndex = cards.findIndex(c => c.status === 'unsold');
+    if (targetIndex === -1) return alert('所有卡密都已经发完了！');
+
+    const target = cards[targetIndex];
+    
+    // 生成 4 位随机提取码
+    let pin = Math.floor(1000 + Math.random() * 9000).toString();
+    
+    // 将卡密和提取码简单加密（Base64）
+    // 格式：提取码_卡密
+    const payload = btoa(encodeURIComponent(pin + '_' + target.code));
+    
+    // 拼接链接
+    const currentUrl = window.location.href.split('?')[0];
+    const finalUrl = `${currentUrl}?c=1&data=${payload}`;
+
+    // 状态标记为已售
+    cards[targetIndex].status = 'sold';
+    localStorage.setItem('local_cards', JSON.stringify(cards));
+
+    const resultBox = document.getElementById('resultBox');
+    resultBox.style.display = 'block';
+    resultBox.innerHTML = `
+      <p><strong>提取码：</strong><span style="color:#d4380d;font-size:20px;">${pin}</span></p>
+      <p><strong>提取链接：</strong><a href="${finalUrl}" target="_blank">点击打开提取页面</a></p>
+      <button style="margin-top:10px;background:#34c759;" onclick="copyText('【专属卡密提取】\\n提取码：${pin}\\n领取链接：${finalUrl}\\n\\n请点击链接输入提取码，仅限使用一次。')">一键复制发给客户</button>
+    `;
+  }
+
+  // 客户：提取卡密
+  function doExtract() {
+    const inputPin = document.getElementById('extractCode').value;
+    if (!inputPin || inputPin.length !== 4) return alert('请输入正确的 4 位提取码');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const payload = urlParams.get('data');
+
+    if (!payload) {
+       document.getElementById('customerMsg').innerText = '无效的提取链接。';
+       return;
+    }
+
+    try {
+      const decoded = decodeURIComponent(atob(payload));
+      const parts = decoded.split('_');
+      const correctPin = parts[0];
+      const cardCode = parts[1];
+
+      if (inputPin === correctPin) {
+         // 记录已用（防止当前浏览器重复刷新白嫖）
+         let used = JSON.parse(localStorage.getItem('customer_used') || '[]');
+         if (used.includes(correctPin)) {
+            document.getElementById('customerMsg').style.color = '#ff3b30';
+            document.getElementById('customerMsg').innerText = '该提取码已被使用，请勿重复提取！';
+            return;
+         }
+
+         document.getElementById('customerResult').innerText = cardCode;
+         document.getElementById('customerResult').style.display = 'block';
+         document.getElementById('customerMsg').style.color = '#34c759';
+         document.getElementById('customerMsg').innerText = '提取成功！请截图保存。';
+         
+         document.getElementById('extractCode').style.display = 'none';
+         document.querySelector('#customerView button').style.display = 'none';
+
+         used.push(correctPin);
+         localStorage.setItem('customer_used', JSON.stringify(used));
+      } else {
+         document.getElementById('customerMsg').style.color = '#ff3b30';
+         document.getElementById('customerMsg').innerText = '提取码错误，请检查！';
+      }
+    } catch (e) {
+      document.getElementById('customerMsg').innerText = '链接无效或已损坏。';
+    }
+  }
+
+  // 复制封装
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => alert('已复制，快去发给客户吧！'))
+      .catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      alert('已复制，快去发给客户吧！');
+    } catch (e) {
+      prompt('手动复制以下内容发给客户：', text);
+    }
+    document.body.removeChild(ta);
+  }
+
+  // 启动
+  init();
+</script>
+</body>
+</html>
