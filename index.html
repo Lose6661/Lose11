@@ -33,7 +33,6 @@
   .status-sold { background: #f2f2f7; color: #999; }
   .loading { text-align: center; padding: 20px; color: #666; font-size: 14px; display: none; }
   
-  /* 登录界面 */
   #loginView { text-align: center; padding-top: 50px; }
   #loginView input { max-width: 300px; text-align: center; font-size: 18px; }
 </style>
@@ -41,7 +40,6 @@
 </head>
 <body>
 
-<!-- ================= 代理登录界面 ================= -->
 <div id="loginView" class="card hide">
   <h1 style="color:#333;">发卡后台登录</h1>
   <p style="color:#666;font-size:14px;">请输入你的代理名称（请牢记，用于区分你的卡密）</p>
@@ -49,7 +47,6 @@
   <button onclick="doLogin()">进入我的后台</button>
 </div>
 
-<!-- ================= 卖家后台 ================= -->
 <div id="sellerView" class="hide">
   <div class="card">
     <h2>
@@ -77,7 +74,6 @@
   </div>
 </div>
 
-<!-- ================= 客户提取界面 ================= -->
 <div id="customerView" class="card hide">
   <h1 style="font-size:22px;">您的专属卡密</h1>
   <p style="color:#666;font-size:14px;">请输入卖家发给您的 4 位提取码</p>
@@ -93,9 +89,9 @@
 </div>
 
 <script>
-  // 🔥 填写你的云端密钥 🔥
-  const SUPABASE_URL = 'YOUR_SUPABASE_URL'; // 替换为你的 URL
-  const SUPABASE_KEY = 'YOUR_SUPABASE_KEY'; // 替换为你的 anon public key
+  // 🔥 已经帮你填好云端密钥了，千万不要不小心删掉 🔥
+  const SUPABASE_URL = 'https://uzdsanntkixqmaklglzx.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_pbU8hdJCVw9EschcF1grPQ_IzuSI-Di';
   
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   let cloudCards = [];
@@ -103,16 +99,12 @@
 
   function init() {
     const urlParams = new URLSearchParams(window.location.search);
-    
-    // 客户模式
     if (urlParams.has('c')) {
       document.getElementById('loginView').classList.add('hide');
       document.getElementById('sellerView').classList.add('hide');
       document.getElementById('customerView').classList.remove('hide');
       return;
     }
-
-    // 卖家模式：检查是否已登录代理名
     currentAgent = localStorage.getItem('my_agent_name') || '';
     if (!currentAgent) {
       document.getElementById('loginView').classList.remove('hide');
@@ -125,7 +117,6 @@
     const name = document.getElementById('agentName').value.trim();
     if (!name) return alert('请输入代理名');
     if (name.includes(' ') || name.includes('_')) return alert('代理名不能包含空格或下划线');
-    
     localStorage.setItem('my_agent_name', name);
     currentAgent = name;
     showSellerView();
@@ -144,21 +135,16 @@
     fetchData();
   }
 
-  // 从云端拉取【当前代理】的数据
   async function fetchData() {
     document.getElementById('loadingView').style.display = 'block';
-    
-    // 核心：只查询 creator = 当前代理名 的数据
     const { data, error } = await supabase
       .from('cards')
       .select('*')
       .eq('creator', currentAgent) 
       .order('id', { ascending: false });
-      
     document.getElementById('loadingView').style.display = 'none';
     
-    if (error) return alert('读取云端失败，请检查数据库配置');
-    
+    if (error) return alert('读取云端失败，请检查数据库配置或刷新重试');
     cloudCards = data || [];
     updateUI();
   }
@@ -166,7 +152,6 @@
   function updateUI() {
     const unsold = cloudCards.filter(c => c.status === 'unsold');
     const sold = cloudCards.filter(c => c.status === 'sold');
-    
     document.getElementById('countUnsold').innerText = unsold.length;
     document.getElementById('countSold').innerText = sold.length;
 
@@ -187,7 +172,6 @@
     }).join('');
   }
 
-  // 导入卡密时，带上代理名标签
   async function doImport() {
     const text = document.getElementById('inputBox').value;
     const lines = text.split('\n').map(s => s.trim()).filter(s => s);
@@ -196,13 +180,7 @@
     document.getElementById('loadingView').style.display = 'block';
     document.getElementById('loadingView').innerText = '正在上传云端...';
     
-    // 构建数据，加入 creator 字段
-    const inserts = lines.map(code => ({ 
-      code: code, 
-      status: 'unsold',
-      creator: currentAgent // 标记这是谁导入的
-    }));
-    
+    const inserts = lines.map(code => ({ code: code, status: 'unsold', creator: currentAgent }));
     const { error } = await supabase.from('cards').upsert(inserts, { onConflict: 'code', ignoreDuplicates: true });
     
     document.getElementById('loadingView').style.display = 'none';
@@ -217,14 +195,12 @@
     }
   }
 
-  // 生成链接时，只抓取【当前代理】的未售卡密
   async function generateLink() {
     document.getElementById('loadingView').style.display = 'block';
-    
     const { data: targetData, error: findError } = await supabase
       .from('cards')
       .select('*')
-      .eq('creator', currentAgent) // 核心隔离条件
+      .eq('creator', currentAgent)
       .eq('status', 'unsold')
       .limit(1);
 
@@ -249,7 +225,6 @@
     if (updateError) return alert('生成失败，请重试');
 
     fetchData();
-
     const resultBox = document.getElementById('resultBox');
     resultBox.style.display = 'block';
     resultBox.innerHTML = `
@@ -259,7 +234,6 @@
     `;
   }
 
-  // 客户提取（不需要校验代理，直接解链接里的密文）
   function doExtract() {
     const inputPin = document.getElementById('extractCode').value;
     if (!inputPin || inputPin.length !== 4) return alert('请输入正确的 4 位提取码');
