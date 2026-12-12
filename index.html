@@ -42,13 +42,16 @@
 
 <div id="loadingView" style="text-align: center; padding: 50px; font-size: 18px; color: #007aff;">正在连接云端，请稍候...</div>
 
+<!-- 登录界面 -->
 <div id="loginView" class="card hide">
   <h1 style="color:#333;">发卡后台登录</h1>
-  <input type="text" id="agentName" placeholder="输入代理名称">
-  <input type="password" id="agentPwd" placeholder="输入密码（首次输入即注册）">
-  <button onclick="doLogin()">登录 / 注册</button>
+  <input type="text" id="agentName" placeholder="输入用户名（代理名）">
+  <input type="password" id="agentPwd" placeholder="输入密码">
+  <button onclick="doLogin()" style="background:#007aff;">登录</button>
+  <button onclick="doRegister()" style="background:#34c759;">注册新账号</button>
 </div>
 
+<!-- 卖家后台 -->
 <div id="sellerView" class="hide">
   <div class="card">
     <h2>
@@ -75,6 +78,7 @@
   </div>
 </div>
 
+<!-- 客户提取界面 -->
 <div id="customerView" class="card hide">
   <h1 style="font-size:22px;">您的专属卡密</h1>
   <p style="color:#666;font-size:14px;">请输入卖家发给您的 4 位提取码</p>
@@ -99,7 +103,7 @@
 
   window.onload = function() {
     try {
-      if (!window.supabase) throw new Error("数据库文件加载失败，请刷新网页。");
+      if (!window.supabase) throw new Error("加载数据库组件失败");
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       init();
     } catch (e) {
@@ -126,46 +130,78 @@
     }
   }
 
-  // 核心修改：登录与密码验证
+  // === 注册逻辑 ===
+  async function doRegister() {
+    const name = document.getElementById('agentName').value.trim();
+    const pwd = document.getElementById('agentPwd').value.trim();
+    if (!name || !pwd) return alert('请填写用户名和密码');
+
+    document.getElementById('loginView').style.display = 'none';
+    document.getElementById('loadingView').style.display = 'block';
+    document.getElementById('loadingView').innerText = '正在注册...';
+
+    try {
+      // 检查是否已存在
+      const { data, error } = await supabaseClient.from('agents').select('*').eq('username', name);
+      if (error) throw error;
+      
+      if (data && data.length > 0) {
+        alert('该用户名已被注册，请换一个！');
+        document.getElementById('loadingView').style.display = 'none';
+        document.getElementById('loginView').style.display = 'block';
+        return;
+      }
+
+      // 插入新用户
+      const { error: insError } = await supabaseClient.from('agents').insert([{ username: name, password: pwd }]);
+      if (insError) throw insError;
+
+      alert('注册成功！即将为你登录...');
+      localStorage.setItem('my_agent_name', name);
+      currentAgent = name;
+      showSellerView();
+
+    } catch (err) {
+      alert('注册失败: ' + err.message);
+      document.getElementById('loadingView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'block';
+    }
+  }
+
+  // === 登录逻辑 ===
   async function doLogin() {
     const name = document.getElementById('agentName').value.trim();
     const pwd = document.getElementById('agentPwd').value.trim();
-    
-    if (!name || !pwd) return alert('代理名和密码不能为空');
-    if (name.includes(' ') || name.includes('_')) return alert('代理名不能包含空格或下划线');
+    if (!name || !pwd) return alert('请填写用户名和密码');
 
     document.getElementById('loginView').style.display = 'none';
     document.getElementById('loadingView').style.display = 'block';
     document.getElementById('loadingView').innerText = '正在验证身份...';
 
     try {
-      // 查询云端是否有这个代理的卡密记录
-      const { data, error } = await supabaseClient
-        .from('cards')
-        .select('agent_password')
-        .eq('creator', name)
-        .limit(1);
-
+      const { data, error } = await supabaseClient.from('agents').select('*').eq('username', name);
       if (error) throw error;
 
-      if (data && data.length > 0) {
-        // 如果云端有记录，校验密码
-        const savedPwd = data[0].agent_password;
-        if (savedPwd && savedPwd !== pwd) {
-          alert('密码错误，无法登录！');
-          document.getElementById('loadingView').style.display = 'none';
-          document.getElementById('loginView').style.display = 'block';
-          return;
-        }
-      } 
-      
-      // 密码正确或第一次注册，放行
+      if (!data || data.length === 0) {
+        alert('用户名不存在，请先点击“注册新账号”');
+        document.getElementById('loadingView').style.display = 'none';
+        document.getElementById('loginView').style.display = 'block';
+        return;
+      }
+
+      if (data[0].password !== pwd) {
+        alert('密码错误！');
+        document.getElementById('loadingView').style.display = 'none';
+        document.getElementById('loginView').style.display = 'block';
+        return;
+      }
+
       localStorage.setItem('my_agent_name', name);
       currentAgent = name;
       showSellerView();
 
     } catch (err) {
-      alert('验证失败: ' + err.message);
+      alert('登录失败: ' + err.message);
       document.getElementById('loadingView').style.display = 'none';
       document.getElementById('loginView').style.display = 'block';
     }
@@ -227,22 +263,19 @@
     }).join('');
   }
 
-  // 导入卡密时，把密码一起存入云端
+  // 导入卡密（只存 creator 隔离，不再存密码了）
   async function doImport() {
     const text = document.getElementById('inputBox').value;
-    const pwd = document.getElementById('agentPwd').value.trim(); // 刚输入的密码
     const lines = text.split('\n').map(s => s.trim()).filter(s => s);
     if (lines.length === 0) return alert('请先粘贴卡密');
     
     const listBox = document.getElementById('cardList');
     listBox.innerHTML = '<div class="loading">正在上传到云端...</div>';
     
-    // 注意：这里把密码也带上，如果之前没记录密码，现在就会存进去
     const inserts = lines.map(code => ({ 
       code: code, 
       status: 'unsold', 
-      creator: currentAgent,
-      agent_password: pwd // 存入密码字段，作为后续验证凭证
+      creator: currentAgent
     }));
     
     try {
